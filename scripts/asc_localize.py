@@ -16,7 +16,7 @@ gives APP_STORE_CONNECT_ISSUER_ID / _KEY_IDENTIFIER / _PRIVATE_KEY). Data:
 flutter_app/store/appstore_listing.json, docs/store-listing/<lang>.md (Play
 drafts) and flutter_app/store/whats_new.json.
 """
-import json, os, re, sys
+import json, os, re, sys, unicodedata
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIMITS = {"name": 30, "subtitle": 30, "keywords": 100, "description": 4000, "whatsNew": 4000}
@@ -63,6 +63,12 @@ def build():
                 problems.append(f"{locale}: {k} {n(rec[k])} > {lim}")
             if not rec[k].strip():
                 problems.append(f"{locale}: {k} empty")
+        # Apple rejects emoji / pictographs in these fields (409 INVALID_CHARACTERS:
+        # "What's New … can't contain ✨", 1.0.29 apply, 2026-11-28).
+        for k, v in rec.items():
+            bad = sorted({c for c in v if unicodedata.category(c) in ("So", "Cs") or ord(c) > 0xFFFF})
+            if bad:
+                problems.append(f"{locale}: {k} has emoji/symbols Apple rejects: {''.join(bad)!r}")
         for k in ("name", "subtitle", "keywords"):
             if BANNED.search(rec[k]):
                 problems.append(f"{locale}: {k} has a banned term: {BANNED.search(rec[k]).group(0)!r}")
