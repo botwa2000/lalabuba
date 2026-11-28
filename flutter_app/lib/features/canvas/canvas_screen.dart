@@ -2593,7 +2593,15 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       _challengeCidSeed = seed;
     }
     final cid = _challengeCid!;
-    final challengeUrl = '$baseUrl/challenge?subject=$encodedSubject&seed=$seed&cid=$cid';
+    // The stored picture (img=, path only) and the app language (l=): the friend
+    // gets this exact picture at once instead of a fresh AI drawing, and the
+    // link preview in WhatsApp & co. shows it (server lib/challenge-preview.js).
+    final imgPath = _imageUrl == null ? null : Uri.tryParse(_imageUrl!)?.path;
+    final imgParam = imgPath != null && RegExp(r'^/img/(g|c)/[A-Za-z0-9_-]+\.(png|jpe?g)$').hasMatch(imgPath)
+        ? '&img=${Uri.encodeQueryComponent(imgPath)}'
+        : '';
+    final lang = ref.read(l10nProvider).locale.split(RegExp('[-_]')).first;
+    final challengeUrl = '$baseUrl/challenge?subject=$encodedSubject&seed=$seed&cid=$cid$imgParam&l=$lang';
     final l10n = ref.read(l10nProvider);
     final cs = Theme.of(context).colorScheme;
 

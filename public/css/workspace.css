@@ -270,10 +270,89 @@
   white-space: nowrap;
   pointer-events: none;
 }
+.color-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.color-progress-bar {
+  position: relative;
+  width: 72px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.color-progress-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--orange, #ff7043), var(--green, #26c281));
+  transition: width .35s ease;
+}
 .color-progress[hidden],
 .app.app-hero .color-progress,
 .preview-stage.empty .color-progress { display: none; }
 .color-progress--done { border-color: var(--green); color: var(--green); }
+
+/* Coach column under the pill: nudge bubble (25 / 50 / 75 %) and, from 75 %,
+   the "Fill the rest" reward button, stacked so a wrapped nudge never covers
+   the button. The column itself lets taps through; only the button takes them. */
+.color-coach {
+  position: absolute;
+  top: 40px;
+  left: 8px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  max-width: min(300px, calc(100% - 16px));
+  pointer-events: none;
+}
+.color-nudge {
+  max-width: 100%;
+  padding: 6px 12px;
+  border-radius: 14px;
+  background: var(--purple, #7c4dff);
+  color: #fff;
+  font-family: var(--ff-brand);
+  font-size: .9rem;
+  font-weight: 700;
+  line-height: 1.3;
+  box-shadow: var(--sh-md);
+  animation: nudgePop .35s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes nudgePop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.autofill-btn {
+  min-height: 40px;
+  max-width: 100%;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ffca28, #ff7043);
+  color: #3b1d00;
+  font-family: var(--ff-brand);
+  font-size: .95rem;
+  font-weight: 800;
+  line-height: 1.2;
+  box-shadow: var(--sh-md);
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  animation: nudgePop .35s cubic-bezier(.34,1.56,.64,1);
+}
+.autofill-btn:hover { filter: brightness(1.05); }
+.color-nudge[hidden],
+.autofill-btn[hidden],
+.app.app-hero .color-coach,
+.preview-stage.empty .color-coach { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .color-nudge, .autofill-btn { animation: none; }
+  .color-progress-fill { transition: none; }
+}
 .empty-hint {
   position: absolute;
   top: 50%;

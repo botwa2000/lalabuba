@@ -143,22 +143,22 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/css/tokens.css?v=398" />
-  <link rel="stylesheet" href="/css/header.css?v=398" />
-  <link rel="stylesheet" href="/css/hero.css?v=398" />
-  <link rel="stylesheet" href="/css/generator.css?v=398" />
-  <link rel="stylesheet" href="/css/layout.css?v=398" />
-  <link rel="stylesheet" href="/css/workspace.css?v=398" />
-  <link rel="stylesheet" href="/css/palette.css?v=398" />
-  <link rel="stylesheet" href="/css/modals.css?v=398" />
-  <link rel="stylesheet" href="/css/footer.css?v=398" />
-  <link rel="stylesheet" href="/css/print.css?v=398" />
-  <link rel="stylesheet" href="/css/cookies.css?v=398" />
-  <link rel="stylesheet" href="/css/onboarding.css?v=398" />
-  <link rel="stylesheet" href="/css/community.css?v=398" />
-  <link rel="stylesheet" href="/css/account.css?v=398" />
-  <script src="/js/cookies.js?v=398"></script>
-  <script src="/js/t.js?v=398" defer></script>
+  <link rel="stylesheet" href="/css/tokens.css?v=399" />
+  <link rel="stylesheet" href="/css/header.css?v=399" />
+  <link rel="stylesheet" href="/css/hero.css?v=399" />
+  <link rel="stylesheet" href="/css/generator.css?v=399" />
+  <link rel="stylesheet" href="/css/layout.css?v=399" />
+  <link rel="stylesheet" href="/css/workspace.css?v=399" />
+  <link rel="stylesheet" href="/css/palette.css?v=399" />
+  <link rel="stylesheet" href="/css/modals.css?v=399" />
+  <link rel="stylesheet" href="/css/footer.css?v=399" />
+  <link rel="stylesheet" href="/css/print.css?v=399" />
+  <link rel="stylesheet" href="/css/cookies.css?v=399" />
+  <link rel="stylesheet" href="/css/onboarding.css?v=399" />
+  <link rel="stylesheet" href="/css/community.css?v=399" />
+  <link rel="stylesheet" href="/css/account.css?v=399" />
+  <script src="/js/cookies.js?v=399"></script>
+  <script src="/js/t.js?v=399" defer></script>
 </head>
 <body>
   <div class="app app-hero">
@@ -537,8 +537,18 @@
 
           <div class="canvas-body">
             <div id="preview-stage" class="preview-stage empty">
-              <!-- Coloured / total areas of the current picture (main.js showProgress) -->
-              <div id="color-progress" class="color-progress" aria-live="polite" hidden></div>
+              <!-- Coloured / total areas of the current picture (main.js showProgress):
+                   bar + "7 / 12", nudges at 25 % / 50 % / 75 %, and from 75 % the
+                   "Fill the rest" reward button (growth plan L12b). -->
+              <div id="color-progress" class="color-progress" hidden>
+                <span class="color-progress-icon" aria-hidden="true">🎨</span>
+                <span class="color-progress-bar" aria-hidden="true"><span class="color-progress-fill" id="color-progress-fill"></span></span>
+                <span class="color-progress-text" id="color-progress-text"></span>
+              </div>
+              <div class="color-coach">
+                <div id="color-nudge" class="color-nudge" role="status" aria-live="polite" hidden></div>
+                <button id="autofill-btn" type="button" class="autofill-btn" data-i18n="autofillBtn" hidden>✨ Fill the rest</button>
+              </div>
               <div class="empty-hint">
                 <span class="empty-icon">🖌️</span>
                 <p data-i18n="emptyHint">Pick a card · choose Today's Word · or type your own — we'll draw it! 🎨</p>
@@ -745,6 +755,11 @@
         <button id="close-share-modal" class="share-close" aria-label="Close">✕</button>
       </div>
       <p class="share-desc" data-i18n="shareDesc">Scan the QR code to color the same picture!</p>
+      <!-- One tap to send (share.js): system share sheet on phones, WhatsApp everywhere -->
+      <div class="share-send-row">
+        <button id="share-send-btn" type="button" class="share-send-btn" data-i18n="shareSendBtn" hidden>📤 Send to a friend</button>
+        <a id="share-whatsapp-btn" class="share-whatsapp-btn" href="https://wa.me/" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+      </div>
       <div class="qr-box">
         <img id="qr-image" class="qr-img" alt="QR code" />
       </div>
@@ -926,8 +941,8 @@
 
   <!-- Safety net: if the main module throws before it can hide the splash screen,
        hide it here so the app never appears permanently frozen on native. -->
-  <script type="module" src="/js/main.js?v=398"></script>
-  <script type="module" src="/js/community.js?v=398"></script>
+  <script type="module" src="/js/main.js?v=399"></script>
+  <script type="module" src="/js/community.js?v=399"></script>
 
   <!-- Family members modal -->
   <div id="family-modal" class="family-modal hidden" aria-hidden="true" role="dialog" aria-labelledby="family-modal-title">
@@ -1036,7 +1051,7 @@
   <!-- Account modal (content rendered by account.js) -->
   <div id="account-modal" role="dialog" aria-modal="true" aria-label="Account" hidden></div>
 
-  <script type="module" src="/js/account.js?v=398"></script>
+  <script type="module" src="/js/account.js?v=399"></script>
 </body>
 </html>
 

@@ -38,6 +38,12 @@ path of the lalabuba.com page the visitor clicked "color" on (e.g.
 validated server-side to `/[\w/.-]` (no query, no external URL, no free text),
 kept 13 months like every usage event, never linked to identity.
 
+**2026-11-28 (website now, no store-form change):** `challenge_create` now fires
+when a challenge link actually leaves the page, with `via` = `share` | `whatsapp` |
+`copy` (how it was sent); `complete` may carry `mode` = `autofill` when the child
+used "auto-fill the rest" after 75 %. Small enums on existing usage events, never
+linked to identity; same "Usage events" row.
+
 **Apps too, from the release after 1.0.27 (2026-11-27, growth plan L12):** the
 apps now send `picture_open` (props `source` = library | generated, `difficulty`)
 and `first_fill` (prop `difficulty`), with the install's random ID like every

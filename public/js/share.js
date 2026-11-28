@@ -3,7 +3,7 @@ import { subjectInput, difficultySelect, paletteSelect } from './dom.js';
 import { setColorCount, setStatus, showLoading, hideLoading } from './ui.js';
 import { generatePage } from './generate.js';
 import { renderGeneratedImage } from './canvas.js';
-import { t } from './i18n.js';
+import { t, getCurrentLang } from './i18n.js';
 import { track } from './analytics.js';
 
 // One random id per shared picture (subject + seed + image), carried as cid= so
@@ -32,14 +32,30 @@ export function buildShareUrl() {
     seed: String(state.lastSeed ?? 0),
     cid:  challengeCid(),
   });
-  // Include persistent blob URL + 7-day expiry so recipients get the exact
-  // image instantly and old links are clearly invalid after a week.
+  // The stored picture, so the friend gets the exact image at once and the
+  // link preview (lib/challenge-preview.js) shows it. Generated pictures
+  // (/img/c) are deleted after 7 days, so only those links expire; library
+  // pictures (/img/g) stay. l = sender's language for the preview text.
   if (state.lastImageUrl) {
     params.set('img', state.lastImageUrl);
-    params.set('exp', String(Date.now() + 7 * 24 * 60 * 60 * 1000));
+    if (!state.lastImageUrl.startsWith('/img/g/')) params.set('exp', String(Date.now() + 7 * 24 * 60 * 60 * 1000));
   }
+  try { const l = getCurrentLang(); if (l) params.set('l', l); } catch {}
   return `${base}?${params}`;
 }
+
+// challenge_create = a challenge link actually left the page (shared, sent to
+// WhatsApp or copied), once per link. Until 2026-11-28 it fired when the box
+// opened, so "3 created" did not mean 3 links were sent.
+let _sentCid = null;
+function trackChallengeSent(via) {
+  const cid = challengeCid();
+  if (_sentCid === cid) return;
+  _sentCid = cid;
+  track('challenge_created', { cid, via });
+}
+
+const shareText = () => t('challengeShareText');
 
 export function openShareModal() {
   const url = buildShareUrl();
@@ -47,6 +63,10 @@ export function openShareModal() {
   const qrImg = document.getElementById('qr-image');
   qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(url)}&margin=10&color=1e1b2e&bgcolor=ffffff`;
   document.getElementById('share-link-input').value = url;
+  const wa = document.getElementById('share-whatsapp-btn');
+  if (wa) wa.href = `https://wa.me/?text=${encodeURIComponent(`${shareText()} ${url}`)}`;
+  const send = document.getElementById('share-send-btn');
+  if (send) send.hidden = typeof navigator.share !== 'function';
   const modal = document.getElementById('share-modal');
   modal.classList.remove('hidden');
   modal.setAttribute('aria-hidden', 'false');
@@ -164,7 +184,18 @@ export function initShareHandlers() {
     }
   });
 
+  // Phones: the system share sheet (WhatsApp, Messages, …) in one tap.
+  document.getElementById('share-send-btn')?.addEventListener('click', async () => {
+    const url = document.getElementById('share-link-input').value;
+    try {
+      await navigator.share({ title: 'Lalabuba', text: shareText(), url });
+      trackChallengeSent('share');
+    } catch { /* closed the sheet: nothing was sent */ }
+  });
+  document.getElementById('share-whatsapp-btn')?.addEventListener('click', () => trackChallengeSent('whatsapp'));
+
   document.getElementById('copy-share-btn').addEventListener('click', async () => {
+    trackChallengeSent('copy');
     const link = document.getElementById('share-link-input').value;
     const btn  = document.getElementById('copy-share-btn');
     try {

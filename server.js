@@ -49,6 +49,7 @@ const landing = require("./lib/landing");
 const { DE_TOPIC_MAP, EN_TO_DE_SLUG, DE_TOPIC_NAMES, topicDisplayName, topicPageUrl, topicFromSlug, topicAlternates, topicsForLang, topicNavSection, topicNavCards, hubCards, fillTopicMarkers } = require("./lib/topic-nav");
 const seasonalTopics = require("./lib/seasonal-topics");
 const titleOverrides = require("./lib/title-overrides");
+const challengePreview = require("./lib/challenge-preview");
 const imageNames = require("./lib/image-names");
 const printables = require("./lib/printables");
 
@@ -201,8 +202,12 @@ function galleryCardHtml(entry, meta, t, pageCtx = {}) {
   const page  = pageCtx.pageHref || ((entry.slug && pageCtx.basePath) ? `${pageCtx.basePath}${entry.slug}/` : null);
   const cta   = t?.colorThis || "Color this →";
   const L     = landing.esc(label);
+  // Topic pages: descriptive picture URL (same as the image sitemap) and the first
+  // row loaded at once, so Google sees full-size pictures for the page preview.
+  const src   = pageCtx.src || entry.url;
+  const load  = pageCtx.eager ? `loading="eager"${pageCtx.first ? ' fetchpriority="high"' : ""}` : 'loading="lazy"';
   return `<div class="gallery-card">
-    <a href="${landing.esc(color)}" class="gallery-card-img" rel="nofollow" aria-label="${landing.esc(cta)} ${L}"><img src="${entry.url}" alt="${L} ${t?.altSuffix || "coloring page"}" loading="lazy" width="280" height="280"/></a>
+    <a href="${landing.esc(color)}" class="gallery-card-img" rel="nofollow" aria-label="${landing.esc(cta)} ${L}"><img src="${src}" alt="${L} ${t?.altSuffix || "coloring page"}" ${load} width="280" height="280"/></a>
     ${page ? `<a href="${page}" class="gallery-card-label" title="${L}">${L}</a>` : `<span class="gallery-card-label" title="${L}">${L}</span>`}
     <a href="${landing.esc(color)}" class="gallery-card-cta" rel="nofollow">${cta}</a>
   </div>`;
@@ -252,11 +257,16 @@ function gallerySection(topicImages, meta, t, pageCtx = {}) {
   let html = `<section class="lp-section gallery-section">
     <h2 class="section-heading">${title}</h2>
     <p class="section-sub">${subtitle}</p>`;
+  let n = 0;
   for (const diff of ["easy", "medium", "hard"]) {
     const imgs = topicImages[diff] || [];
     if (!imgs.length) continue;
     html += `<h3 class="gallery-diff-heading">${diffLabel[diff]}</h3>
-    <div class="gallery-grid">${imgs.map(e => galleryCardHtml({ ...e, difficulty: diff }, meta, t, pageCtx)).join("")}</div>`;
+    <div class="gallery-grid">${imgs.map(e => {
+      const i = n++;
+      const src = (pageCtx.lang && pageCtx.topic && imageNames.pictureUrl(pageCtx.lang, pageCtx.topic, e)) || null;
+      return galleryCardHtml({ ...e, difficulty: diff }, meta, t, { ...pageCtx, src, eager: i < 3, first: i === 0 });
+    }).join("")}</div>`;
   }
   html += `</section>`;
   return html;
@@ -270,6 +280,40 @@ function injectGalleryIntoHtml(staticHtml, galleryHtml) {
   const divCloseIdx = staticHtml.lastIndexOf('</div>', footerIdx);
   if (divCloseIdx === -1) return staticHtml;
   return staticHtml.slice(0, divCloseIdx) + '\n' + galleryHtml + '\n' + staticHtml.slice(divCloseIdx);
+}
+
+// Topic pages: og:image = the first picture at its descriptive URL with its real
+// size, plus ImageObject data for up to 9 pictures (each tied to its own picture
+// page, with licence/credit for the Google Images badge). Growth plan CP1+.
+// Real pixel size of a library picture for og:image / ImageObject (768 or 1024).
+function sizeLd(url) { const z = imageNames.pictureSize(url); return z ? { width: z.w, height: z.h } : {}; }
+function ogSizeTags(url) {
+  const z = imageNames.pictureSize(url);
+  return z ? `
+  <meta property="og:image:width" content="${z.w}"/>
+  <meta property="og:image:height" content="${z.h}"/>` : "";
+}
+
+function withTopicImageMeta(html, lang, topic, topicImages) {
+  const all = ["easy", "medium", "hard"].flatMap(d => (topicImages[d] || []).map(e => ({ e, d })));
+  const base = topicPageUrl(lang, topic);
+  if (!all.length || !base) return html;
+  const items = all.slice(0, 9).map(({ e }) => {
+    const src = imageNames.pictureUrl(lang, topic, e) || e.url;
+    const label = gallery.subjectLabel(lang, e.subject || topic);
+    return { "@type": "ImageObject", "contentUrl": `https://lalabuba.com${src}`,
+      "url": e.slug ? `https://lalabuba.com${base}${e.slug}/` : `https://lalabuba.com${base}`,
+      "name": label.charAt(0).toUpperCase() + label.slice(1), ...sizeLd(e.url),
+      "encodingFormat": /\.jpe?g$/i.test(e.url) ? "image/jpeg" : "image/png",
+      "license": "https://creativecommons.org/licenses/by/4.0/", "acquireLicensePage": "https://lalabuba.com/terms",
+      "creditText": "Lalabuba", "copyrightNotice": "© 2026 Lalabuba", "creator": { "@type": "Organization", "name": "Lalabuba" } };
+  });
+  const og = items[0].contentUrl;
+  let out = html.replace(/<meta property="og:image" content="[^"]*"\s*\/?>/, `<meta property="og:image" content="${og}"/>`);
+  if (!/og:image:width/.test(out)) out = out.replace(/(<meta property="og:image" content="[^"]*"\/>)/, `$1${ogSizeTags(all[0].e.url)}`);
+  const ld = `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": items }).replace(/</g, "\\u003c")}</script>`;
+  return out.replace("</head>", `  ${ld}
+</head>`);
 }
 
 // First-party usage beacon (public/js/t.js) on every served page. Versioned by
@@ -332,7 +376,7 @@ async function serveTopicPageWithGallery(res, topic) {
   const topicImages = gallery.getAllForTopic(topic);
   const hasAny = ["easy","medium","hard"].some(d => (topicImages[d]||[]).length > 0);
   const basePath = `/en/coloring-pages/${topic}/`;
-  let enhanced = hasAny ? withPicturesFirst(baseHtml, "en", topicImages, gallerySection(topicImages, meta, null, { basePath })) : baseHtml;
+  let enhanced = hasAny ? withPicturesFirst(baseHtml, "en", topicImages, gallerySection(topicImages, meta, null, { basePath, lang: "en", topic })) : baseHtml;
 
   // Inject first gallery image as og:image for Pinterest/social sharing
   const firstImg = ["easy","medium","hard"].reduce((found, d) => found || (topicImages[d]||[])[0], null);
@@ -380,6 +424,7 @@ async function serveTopicPageWithGallery(res, topic) {
   enhanced = injectUnifiedNav(enhanced, topicNav);
   enhanced = fillTopicMarkers(enhanced, "en", topic);
   if (meta.season === "christmas") enhanced = printables.withPackBanner(enhanced, "en");
+  if (hasAny) enhanced = withTopicImageMeta(enhanced, "en", topic, topicImages);
 
   serveHtml(res, enhanced);
 }
@@ -408,11 +453,12 @@ function serveDeTopicPageBySlug(res, deSlug) {
     const topicImages = gallery.getAllForTopic(enTopic);
     const hasAny = ["easy","medium","hard"].some(d => (topicImages[d]||[]).length > 0);
     const deMeta = { ...gallery.TOPIC_META[enTopic], name: deTopicName };
-    if (hasAny) enhanced = withPicturesFirst(enhanced, "de", topicImages, gallerySection(topicImages, deMeta, DE_GALLERY_T, { basePath: `/de/ausmalbilder/${deSlug}/` }));
+    if (hasAny) enhanced = withPicturesFirst(enhanced, "de", topicImages, gallerySection(topicImages, deMeta, DE_GALLERY_T, { basePath: `/de/ausmalbilder/${deSlug}/`, lang: "de", topic: enTopic }));
     const firstImg = ["easy","medium","hard"].reduce((f, d) => f || (topicImages[d]||[])[0], null);
     if (firstImg) {
       enhanced = enhanced.replace(/<meta property="og:image"[^>]*>/, `<meta property="og:image" content="https://lalabuba.com${firstImg.url}"/>`);
     }
+    if (hasAny) enhanced = withTopicImageMeta(enhanced, "de", enTopic, topicImages);
   }
   if (hasEnPage && gallery.TOPIC_META[enTopic]?.seasonal) {
     // Static German Christmas pages were German-only; they now have pages in every language.
@@ -543,6 +589,12 @@ function serveIndividualImagePage(res, lang, topic, imageSlug) {
     moreLabel      = `More ${topicName} Coloring Pages`;
   }
 
+  // Christmas & winter pictures: lead with "<subject> coloring page", then free PDF + online (CP1+).
+  if (meta?.season === "christmas") {
+    const o = titleOverrides.seasonalPicture(lang, { subject: subject.charAt(0).toUpperCase() + subject.slice(1), diff: diffLabel, topicName });
+    if (o) { title = o.title; desc = o.desc; } // no < or " in them; JSON-LD reuses them raw
+  }
+
   const basePath  = topicPath;
   const canonical = `https://lalabuba.com${basePath}${imageSlug}/`;
   const colorHref = `/?s=1&img=${encodeURIComponent(entry.url)}&q=${encodeURIComponent(subject)}&d=${difficulty}`;
@@ -558,6 +610,7 @@ function serveIndividualImagePage(res, lang, topic, imageSlug) {
   const jsonLd = JSON.stringify({ "@context":"https://schema.org", "@graph": [
     { "@type":"ImageObject", "name":title, "description":desc,
       "contentUrl":`https://lalabuba.com${seoImg}`, "url":canonical,
+      ...sizeLd(entry.url),
       "encodingFormat": entry.url.endsWith(".jpg") ? "image/jpeg" : "image/png",
       "license":"https://creativecommons.org/licenses/by/4.0/",
       "acquireLicensePage":"https://lalabuba.com/terms",
@@ -596,7 +649,7 @@ ${hreflangLines.join('\n')}
   <meta property="og:description" content="${desc}"/>
   <meta property="og:type" content="article"/>
   <meta property="og:url" content="${canonical}"/>
-  <meta property="og:image" content="https://lalabuba.com${seoImg}"/>
+  <meta property="og:image" content="https://lalabuba.com${seoImg}"/>${ogSizeTags(entry.url)}
   <meta property="og:site_name" content="Lalabuba"/>
   <meta name="twitter:card" content="summary_large_image"/>
   <meta name="theme-color" content="#7c4dff"/>
@@ -647,7 +700,7 @@ ${buildNav({ lang: htmlLang, breadcrumbs: [
 </footer>
 </body>
 </html>`;
-  serveHtml(res, html);
+  serveHtml(res, meta?.season === "christmas" ? printables.withPackBanner(html, lang) : html);
 }
 
 // Print / download route (URL-5): /en/coloring-pages/:topic/:slug/print?download=1
@@ -862,7 +915,7 @@ async function serveI18nTopic(res, lang, enTopic) {
   let galSection = '';
   if (hasAny) {
     const topicMeta = { name: topicName };
-    galSection = gallerySection(topicImages, topicMeta, t, { basePath: pagePath });
+    galSection = gallerySection(topicImages, topicMeta, t, { basePath: pagePath, lang, topic: enTopic });
   }
 
   const firstImg = ["easy","medium","hard"].reduce((f, d) => f || (topicImages[d]||[])[0], null);
@@ -917,7 +970,8 @@ ${buildNav({ lang, breadcrumbs: [{ href: `/${root}/`, label: t.hubH1 ? t.hubH1.s
 </body>
 </html>`;
   const first = landing.firstPicture(topicImages);
-  const page = gallery.TOPIC_META[enTopic].season === "christmas" ? printables.withPackBanner(html, lang) : html;
+  const withImages = hasAny ? withTopicImageMeta(html, lang, enTopic, topicImages) : html;
+  const page = gallery.TOPIC_META[enTopic].season === "christmas" ? printables.withPackBanner(withImages, lang) : withImages;
   serveHtml(res, first ? landing.retargetHeroCta(page, landing.colorHref(first.entry, first.difficulty), landing.strings(lang).colorNow) : page);
 }
 
@@ -1600,6 +1654,20 @@ const server = http.createServer(async (req, res) => {
     return require("./api/admin/security")(req, res);
   }
 
+  // ── Challenge link preview card (lib/challenge-preview.js) ──
+  const ogCardMatch = p.match(/^\/img\/og\/([A-Za-z0-9_-]+\.png)$/);
+  if (ogCardMatch && req.method === "GET") {
+    try {
+      const buf = await challengePreview.card(ogCardMatch[1]);
+      if (!buf) return sendJson(res, 404, { error: "Image not found" });
+      res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=604800" });
+      return res.end(buf);
+    } catch (e) {
+      console.error("[og-card]", e.message);
+      return sendJson(res, 404, { error: "Image not found" });
+    }
+  }
+
   // ── Descriptive library picture URLs (lib/image-names.js) → the stored file ──
   const seoImgMatch = p.match(/^\/img\/p\/([a-z0-9-]+)\/([a-z0-9-]+\.(?:png|jpe?g))$/);
   if (seoImgMatch && req.method === "GET") {
@@ -1915,10 +1983,24 @@ const server = http.createServer(async (req, res) => {
       const subject = parsedUrl.searchParams.get("subject") || "";
       const seed    = parsedUrl.searchParams.get("seed")    || "";
       const cid     = parsedUrl.searchParams.get("cid")     || "";
-      const qs = new URLSearchParams({ s: "1", q: subject, seed, ...(/^[a-z0-9]{6,16}$/.test(cid) ? { cid } : {}) }).toString();
+      // The app's link also carries its stored picture (img=) and language (l=):
+      // the friend gets that exact picture at once, and the link preview shows it.
+      const img     = parsedUrl.searchParams.get("img")     || "";
+      const l       = parsedUrl.searchParams.get("l")       || "";
+      const qs = new URLSearchParams({ s: "1", q: subject, seed,
+        ...(/^[a-z0-9]{6,16}$/.test(cid) ? { cid } : {}),
+        ...(challengePreview.IMG_RE.test(img) ? { img } : {}),
+        ...(challengePreview.STRINGS[l] ? { l } : {}) }).toString();
       res.writeHead(301, { Location: `/?${qs}`, "Cache-Control": "no-store" });
       res.end();
       return;
+    }
+
+    // Challenge link (/?s=1&img=…): the page gets a preview of the picture for
+    // WhatsApp & co. (lib/challenge-preview.js); other links get the plain page.
+    if (p === "/" && parsedUrl.searchParams.get("s") === "1") {
+      const html = challengePreview.withPreview(getIndexHtml(), parsedUrl.searchParams);
+      if (html) return serveHtml(res, html);
     }
 
     // /about → 301 to canonical /en/about

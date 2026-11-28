@@ -226,6 +226,10 @@ For quadrant definitions see `docs/screen-quadrants.md`.
 - [ ] Refused subject (mock `/api/generate-image` → 400 `{code:"unsafe"}`): localised message + 3 one-tap ideas; a tap draws that idea (web + app; app test `test/refusal_ideas_test.dart`)
 - [ ] Stats beacons (route `/api/t`, don't send to prod): `page_leave` {secs, depth, dev} on leaving, `abandon` {pct} when a started picture is replaced or left, `challenge_create`/`challenge_open` carry `cid`; `/challenge?…&cid=` redirect keeps `cid`
 - Scripted check used 2026-11-21: Playwright with `/api/generate-image` and `/api/t` intercepted, 390×844 / 1440×900 / 844×390 / 375×667 (de)
+- [ ] 🔴 **Celebration card appears** after the last area (it silently stopped 2026-11-26 → 11-28: `burstCompletionSparkles` was deleted, the animation frame threw, the card never showed)
+- [ ] 🔴 (web, L12b) Progress pill has a bar + "n / N"; nudge bubble once each at 25 % / 50 % / 75 % (localised, hides after ~3 s); from 75 % "✨ Fill the rest" under the pill/nudge (no overlap, ≥ 40 px, inside the viewport at 375 px and landscape); one tap colours every missing area with sparkles = ONE undo step, then the celebration; `complete` carries `mode: autofill`. Script: `node scripts/qa-finish-nudges.js <url> [--shots]`
+- [ ] 🔴 (web) Challenge box: "📤 Send to a friend" (only where `navigator.share` exists) + WhatsApp button (`wa.me/?text=` with message + link); link carries `img`, `l`, `cid`, and `exp` only for generated (`/img/c`) pictures; `challenge_create` fires once on share/WhatsApp/copy with `via`, not on opening the box
+- [ ] 🔴 Challenge link preview: `/?s=1&img=/img/g/<file>&l=de` → og:title/description in German, og:image `/img/og/g-<file>.png` (1200×630 card, 200), `robots noindex`; a foreign/absent `img` → the normal home preview; `/challenge?…&img=&l=` (app) keeps both. Unit: `node scripts/test-christmas-titles.js`
 
 ### 4.5 Settings Persistence
 

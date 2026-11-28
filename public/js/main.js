@@ -185,16 +185,117 @@ function pictureProgress() {
   return { done: targets.filter((id) => covered.has(id)).length, total: targets.length };
 }
 
-// Visible "🎨 7 / 12" on the canvas, so a child can see how close they are.
+// Visible "🎨 ▰▰▱ 7 / 12" on the canvas, so a child can see how close they are.
+// Growth plan L12b (CP1+, 2026-11-28): 15 pictures abandoned vs 2 finished, easy
+// ones left at a median of 13 % coloured. So: a bar, a nudge at 25 % / 50 % / 75 %
+// (once each per picture), and from 75 % "✨ Fill the rest" as a reward.
 const colorProgressEl = document.getElementById('color-progress');
+const colorProgressFill = document.getElementById('color-progress-fill');
+const colorProgressText = document.getElementById('color-progress-text');
+const nudgeEl = document.getElementById('color-nudge');
+const autofillBtn = document.getElementById('autofill-btn');
+const NUDGES = [[0.75, 'nudge75'], [0.5, 'nudge50'], [0.25, 'nudge25']];
+const AUTOFILL_AT = 0.75;
+let nudgeTimer = null;
+
+function showNudge(key) {
+  if (!nudgeEl) return;
+  nudgeEl.textContent = t(key);
+  nudgeEl.hidden = false;
+  try { speak(t(key)); } catch {}
+  clearTimeout(nudgeTimer);
+  nudgeTimer = setTimeout(() => { nudgeEl.hidden = true; }, 3200);
+}
+
+function hideNudges() {
+  clearTimeout(nudgeTimer);
+  if (nudgeEl) nudgeEl.hidden = true;
+  if (autofillBtn) autofillBtn.hidden = true;
+}
+
 function showProgress(p) {
   state.progress = p;
   if (!colorProgressEl) return;
-  if (!p || !p.total || !state.firstFillTracked) { colorProgressEl.hidden = true; return; }
+  if (!p || !p.total || !state.firstFillTracked) { colorProgressEl.hidden = true; hideNudges(); return; }
+  const done = Math.min(p.done, p.total);
+  const ratio = done / p.total;
   colorProgressEl.hidden = false;
-  colorProgressEl.textContent = `🎨 ${Math.min(p.done, p.total)} / ${p.total}`;
-  colorProgressEl.classList.toggle('color-progress--done', p.done >= p.total);
+  if (colorProgressFill) colorProgressFill.style.width = `${Math.round(ratio * 100)}%`;
+  if (colorProgressText) colorProgressText.textContent = `${done} / ${p.total}`;
+  colorProgressEl.setAttribute('aria-label', `${done} / ${p.total}`);
+  colorProgressEl.classList.toggle('color-progress--done', done >= p.total);
+
+  const finished = done >= p.total || state.celebrationShown;
+  // Highest milestone reached that wasn't shown yet for this picture (one at a time,
+  // so a big double-tap fill from 20 % to 60 % shows "Halfway", not both).
+  if (!finished) {
+    state.nudgesShown = state.nudgesShown || new Set();
+    const hit = NUDGES.find(([at]) => ratio >= at);
+    if (hit && !state.nudgesShown.has(hit[1])) {
+      for (const [at, key] of NUDGES) if (at <= hit[0]) state.nudgesShown.add(key);
+      showNudge(hit[1]);
+    }
+  } else if (nudgeEl) nudgeEl.hidden = true;
+  if (autofillBtn) autofillBtn.hidden = finished || ratio < AUTOFILL_AT;
 }
+
+// "✨ Fill the rest": colours every area still missing, one after another with a
+// little sparkle, as one undo step. Colour-by-number gets each area's own colour;
+// free colour gets the palette's colours in turn. Then the normal finish runs.
+let autofilling = false;
+async function autofillRest() {
+  if (autofilling || state.celebrationShown || !state.paintedImageData) return;
+  const numbersOn = showNumbersInput.checked && !state.isFreeMode;
+  const palette = activePalette();
+  let todo;
+  if (numbersOn) {
+    if (!state.regionColorMap?.size) return;
+    todo = [...state.regionColorMap.entries()].filter(([id]) => !state.completedRegions.has(id))
+      .map(([id, idx]) => [id, palette[idx]?.color]);
+  } else {
+    const targets = meaningfulTargets();
+    const covered = freeColouredRegions(targets);
+    todo = targets.filter((id) => !covered.has(id)).map((id, i) => [id, palette[i % palette.length]?.color]);
+  }
+  todo = todo.filter(([, hex]) => !!hex);
+  if (!todo.length) { checkCompletion(); return; }
+  autofilling = true;
+  if (autofillBtn) autofillBtn.hidden = true;
+  if (nudgeEl) nudgeEl.hidden = true;
+  state.autofillUsed = true;
+  const batch = [];
+  const step = Math.max(20, Math.min(90, Math.round(1200 / todo.length)));
+  const canvas = previewCanvas;
+  try {
+    for (const [id, hex] of todo) {
+      const completedBefore = state.completedRegions.has(id);
+      state.completedRegions.add(id);
+      const r = fillRegion(id, hexToRgb(hex));
+      if (r.success) batch.push({ regionId: id, record: r.record, completedBefore });
+      else if (!completedBefore) state.completedRegions.delete(id);
+      // Sparkle on the area just filled (its first pixel, mapped to the screen).
+      try {
+        const px = state.regionPixels.get(id);
+        if (px?.length && canvas) {
+          const mid = px[Math.floor(px.length / 2)];
+          const rect = canvas.getBoundingClientRect();
+          sparkleBurst(rect.left + ((mid % canvas.width) / canvas.width) * rect.width,
+            rect.top + (Math.floor(mid / canvas.width) / canvas.height) * rect.height, 4);
+        }
+      } catch {}
+      await new Promise((res) => setTimeout(res, step));
+    }
+  } finally {
+    autofilling = false;
+  }
+  if (batch.length) {
+    state.undoStack.push({ batch });
+    if (state.undoStack.length > UNDO_MAX) state.undoStack.shift();
+    updateUndoBtn();
+  }
+  checkCompletion();
+}
+autofillBtn?.addEventListener('click', () => { autofillRest().catch(() => { autofilling = false; }); });
 
 // A picture that got its first colour and is left before it was finished:
 // counted once with the share of areas coloured (5% steps) — the dashboard's
@@ -317,7 +418,8 @@ function celebrate() {
       } catch {}
     } catch {}
     state.completionRecorded = true;
-    track('coloring_completed', { subject: state.lastEnglishSubject || subjectText, difficulty: difficultySelect.value });
+    track('coloring_completed', { subject: state.lastEnglishSubject || subjectText, difficulty: difficultySelect.value,
+      ...(state.autofillUsed ? { mode: 'autofill' } : {}) });
   } else {
     try { progress = getProgress(); } catch {}
   }
@@ -1856,9 +1958,10 @@ if (dismissHintBtn) {
 // to live only on the strip's "Share →" button, which phones and desktops hide,
 // so the toolbar 🏆 Challenge! never credited either. The strip now just
 // forwards to the toolbar button, so one challenge is counted once.
+// The challenge_create event itself is sent by share.js once the link is
+// actually shared, sent to WhatsApp or copied.
 document.getElementById('share-button')?.addEventListener('click', () => {
   try { toastNewBadges(recordChallengeCreated().newBadges); } catch {}
-  track('challenge_created', { cid: challengeCid() });
 });
 document.getElementById('challenge-share-btn')?.addEventListener('click', () => {
   document.getElementById('share-button').click();

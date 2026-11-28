@@ -23,6 +23,8 @@ export function track(event, props = {}) {
   if (typeof props.difficulty === 'string') safe.difficulty = props.difficulty;
   if (name === 'picture_open') safe.source = props.source === 'library' ? props.source : "generated";
   if (typeof props.cid === 'string') safe.cid = props.cid;
+  if (['share', 'whatsapp', 'copy'].includes(props.via)) safe.via = props.via;
   if (Number.isFinite(props.pct)) safe.pct = props.pct;
+  if (name === 'complete' && props.mode === 'autofill') safe.mode = 'autofill';
   try { window.lalaTrack?.(name, Object.keys(safe).length ? safe : undefined); } catch (_) {}
 }

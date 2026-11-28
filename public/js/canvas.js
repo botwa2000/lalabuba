@@ -581,6 +581,23 @@ function _snapInside(t) {
   if (best >= 0) { t.x = best % w; t.y = (best / w) | 0; }
 }
 
+// Sparkles over the first few numbered areas when a picture is finished (or over
+// the whole picture in free mode). Removed by accident in 36e6745 (2026-11-26):
+// the call stayed, threw inside the animation frame, and animateCompletion never
+// resolved, so the celebration card stopped appearing. Restored 2026-11-28.
+function burstCompletionSparkles() {
+  try {
+    const regions = state.numberRegions;
+    const rect = previewCanvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    if (!regions || !regions.length) { sparkleAt(previewCanvas, 14); return; }
+    const sx = rect.width / previewCanvas.width;
+    const sy = rect.height / previewCanvas.height;
+    regions.slice(0, 6).forEach((r) =>
+      sparkleBurst(rect.left + r.x * sx, rect.top + r.y * sy, 6));
+  } catch { /* ignore */ }
+}
+
 export function animateCompletion() {
   return new Promise((resolve) => {
     const painted = state.paintedImageData;
@@ -593,8 +610,8 @@ export function animateCompletion() {
       if (showNumbersInput.checked) { try { overlayNumbers(); } catch { /* ignore */ } }
       // Chime leads the bounce a beat so the sound feels like it *causes* the pop.
       try { playComplete(); } catch { /* ignore */ }
-      bounce(previewCanvas);
-      burstCompletionSparkles();
+      // Effects never stand between the child and the celebration card.
+      try { bounce(previewCanvas); burstCompletionSparkles(); } catch { /* ignore */ }
       setTimeout(resolve, reduce ? 0 : 480);
     };
 
@@ -1051,8 +1068,11 @@ export function drawBaseImage(image) {
   try { document.dispatchEvent(new CustomEvent('lalabuba:picture-leaving')); } catch {}
   state.abandonSent = false;
   state.progress = null;
+  state.nudgesShown = new Set(); // 25/50/75 % nudges come back for the new picture
+  state.autofillUsed = false;
   const progressEl = document.getElementById('color-progress');
   if (progressEl) progressEl.hidden = true;
+  for (const id of ['color-nudge', 'autofill-btn']) { const el = document.getElementById(id); if (el) el.hidden = true; }
   state.completedRegions = new Set();
   state.celebrationShown = false;
   state.completionRecorded = false; // new image → this coloring may be recorded once

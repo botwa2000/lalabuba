@@ -271,6 +271,42 @@
   flex-shrink: 0;
 }
 
+/* Send row: system share sheet (phones) + WhatsApp. Wraps to two lines when a
+   long translation doesn't fit; the card scrolls on short (landscape) screens. */
+#share-modal .share-card { max-height: calc(100dvh - 40px); overflow-y: auto; }
+.share-send-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.share-send-btn,
+.share-whatsapp-btn {
+  flex: 1 1 140px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: none;
+  font-family: var(--ff-body);
+  font-size: .92rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  color: #fff;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.share-send-btn { background: linear-gradient(135deg, var(--purple), var(--blue)); }
+.share-send-btn[hidden] { display: none; }
+.share-whatsapp-btn { background: #25d366; color: #073b1c; }
+.share-send-btn:hover, .share-whatsapp-btn:hover { opacity: .9; }
+@media (max-height: 640px) {
+  .qr-img { width: 130px; height: 130px; }
+}
+
 .qr-box {
   display: flex;
   justify-content: center;

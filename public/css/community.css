@@ -731,11 +731,15 @@
   font-size: .9rem;
   font-weight: 600;
   padding: .6rem 1.2rem;
-  border-radius: 999px;
+  border-radius: 18px;
   box-shadow: var(--sh-lg);
   z-index: 400;
   pointer-events: none;
-  white-space: nowrap;
+  /* Long translations wrap inside the screen (was nowrap: German ran off both edges). */
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  text-align: center;
+  white-space: normal;
   opacity: 0;
   transition: opacity .2s, transform .2s;
 }
