@@ -42,7 +42,9 @@ kept 13 months like every usage event, never linked to identity.
 when a challenge link actually leaves the page, with `via` = `share` | `whatsapp` |
 `copy` (how it was sent); `complete` may carry `mode` = `autofill` when the child
 used "auto-fill the rest" after 75 %. Small enums on existing usage events, never
-linked to identity; same "Usage events" row.
+linked to identity; same "Usage events" row. **Apps from 1.0.29:** the same two
+props (`via` = `share` | `whatsapp` on `challenge_create`, `mode` = `autofill` on
+`complete`) — no store-form change.
 
 **Apps too, from the release after 1.0.27 (2026-11-27, growth plan L12):** the
 apps now send `picture_open` (props `source` = library | generated, `difficulty`)

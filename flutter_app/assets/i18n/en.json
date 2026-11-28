@@ -527,5 +527,10 @@
   "feedbackThanks": "Thank you! 💜 Your feedback helps us a lot.",
   "feedbackPickStars": "Please choose 1–5 stars.",
   "feedbackError": "Could not send — please try again.",
-  "settingsFeedback": "Send feedback"
+  "settingsFeedback": "Send feedback",
+  "nudge25": "Great start! Keep going 🌟",
+  "nudge50": "Halfway! Almost there 💪",
+  "nudge75": "Almost done! Your reward 🎁",
+  "autofillBtn": "✨ Fill the rest",
+  "shareSendBtn": "📤 Send to a friend"
 }

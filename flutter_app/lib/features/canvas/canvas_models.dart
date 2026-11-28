@@ -138,7 +138,7 @@ class CompositeParams {
 /// freehand strokes added, and freehand strokes erased — and a single undo stack
 /// must reverse whichever came last. (Previously the stack only knew about region
 /// fills, so pencil strokes couldn't be undone and the eraser left them behind.)
-enum CanvasOp { fill, addStroke, eraseStrokes, pixelFill }
+enum CanvasOp { fill, addStroke, eraseStrokes, pixelFill, fillBatch }
 
 class CanvasAction {
   final CanvasOp op;
@@ -161,12 +161,19 @@ class CanvasAction {
   final List<int> pixelIndices;
   final Uint8List? previousRgba;
 
+  // fillBatch: "✨ Fill the rest" colours many regions as ONE undo step.
+  // [batchRegions] and [batchPrevious] are parallel (previous colour of each).
+  final List<int> batchRegions;
+  final List<Color?> batchPrevious;
+
   const CanvasAction.fill({required this.regionId, required this.previousColor})
       : op = CanvasOp.fill,
         strokes = const [],
         strokeIndices = const [],
         pixelIndices = const [],
-        previousRgba = null;
+        previousRgba = null,
+        batchRegions = const [],
+        batchPrevious = const [];
 
   const CanvasAction.addStroke()
       : op = CanvasOp.addStroke,
@@ -175,14 +182,18 @@ class CanvasAction {
         strokes = const [],
         strokeIndices = const [],
         pixelIndices = const [],
-        previousRgba = null;
+        previousRgba = null,
+        batchRegions = const [],
+        batchPrevious = const [];
 
   const CanvasAction.eraseStrokes(this.strokes, this.strokeIndices)
       : op = CanvasOp.eraseStrokes,
         regionId = -1,
         previousColor = null,
         pixelIndices = const [],
-        previousRgba = null;
+        previousRgba = null,
+        batchRegions = const [],
+        batchPrevious = const [];
 
   const CanvasAction.pixelFill(
       {required this.pixelIndices, required this.previousRgba})
@@ -190,7 +201,19 @@ class CanvasAction {
         regionId = -1,
         previousColor = null,
         strokes = const [],
-        strokeIndices = const [];
+        strokeIndices = const [],
+        batchRegions = const [],
+        batchPrevious = const [];
+
+  const CanvasAction.fillBatch(
+      {required this.batchRegions, required this.batchPrevious})
+      : op = CanvasOp.fillBatch,
+        regionId = -1,
+        previousColor = null,
+        strokes = const [],
+        strokeIndices = const [],
+        pixelIndices = const [],
+        previousRgba = null;
 }
 
 class CanvasState {
@@ -272,6 +295,13 @@ class CanvasState {
     }
     return false;
   }
+
+  /// Meaningful areas still missing (not coloured, not too tiny to count), in
+  /// regionColorMap order — what "✨ Fill the rest" colours.
+  List<int> get missingTargets => [
+        for (final id in regionColorMap.keys)
+          if (!_targetColoured(id) && !_isTinyRegion(id)) id,
+      ];
 
   /// How many meaningful areas are coloured so far.
   int get colouredTargetCount {

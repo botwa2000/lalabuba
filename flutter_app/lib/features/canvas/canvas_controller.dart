@@ -414,6 +414,50 @@ class CanvasNotifier extends Notifier<CanvasState> {
     unawaited(_applyRegionComposite(regionId, isErasing ? null : s.activeColor));
   }
 
+  /// "✨ Fill the rest" (growth plan L12b, same as the web): colours every
+  /// meaningful area still missing, one after another — colour-by-number gets
+  /// each area's own colour, free colour gets [freePalette] in turn — and
+  /// records the whole run as ONE undo step. [onEach] is called after each area
+  /// (for a sparkle); [step] paces the run. Returns how many areas it coloured.
+  Future<int> autofillRest({
+    List<Color> freePalette = const [],
+    Duration step = const Duration(milliseconds: 60),
+    void Function(int regionId)? onEach,
+  }) async {
+    final s = state;
+    if (!s.isReady) return 0;
+    final todo = <(int, Color)>[];
+    var i = 0;
+    for (final id in s.missingTargets) {
+      // Outside free mode an area only counts in its own colour (see
+      // CanvasState._targetColoured), with or without numbers shown.
+      final c = (s.isFreeMode && freePalette.isNotEmpty)
+          ? freePalette[i++ % freePalette.length]
+          : s.regionColorMap[id];
+      if (c != null) todo.add((id, c));
+    }
+    if (todo.isEmpty) return 0;
+    final d = s.detection;
+    final ids = <int>[];
+    final prevs = <Color?>[];
+    for (final (id, c) in todo) {
+      final cur = state;
+      if (cur.detection != d) break; // another picture was opened meanwhile
+      ids.add(id);
+      prevs.add(cur.regionColors[id]);
+      state = cur.copyWith(
+          regionColors: Map<int, Color>.from(cur.regionColors)..[id] = c);
+      await _applyRegionComposite(id, c);
+      onEach?.call(id);
+      if (step > Duration.zero) await Future<void>.delayed(step);
+    }
+    if (ids.isEmpty || state.detection != d) return ids.length;
+    state = state.copyWith(
+        undoStack: _pushUndo(state.undoStack,
+            CanvasAction.fillBatch(batchRegions: ids, batchPrevious: prevs)));
+    return ids.length;
+  }
+
   /// BFS-bounded flood fill for background region taps. Spreads from the
   /// tapped canvas pixel through all connected non-wall pixels (bounded by the
   /// structural wallMask — line art + invisible bridges + virtual frame), so
@@ -626,6 +670,22 @@ class CanvasNotifier extends Notifier<CanvasState> {
       case CanvasOp.pixelFill:
         state = s.copyWith(undoStack: remaining);
         unawaited(_restorePixels(action.pixelIndices, action.previousRgba!));
+      case CanvasOp.fillBatch:
+        final newColors = Map<int, Color>.from(s.regionColors);
+        for (var k = 0; k < action.batchRegions.length; k++) {
+          final prev = action.batchPrevious[k];
+          if (prev == null) {
+            newColors.remove(action.batchRegions[k]);
+          } else {
+            newColors[action.batchRegions[k]] = prev;
+          }
+        }
+        state = s.copyWith(regionColors: newColors, undoStack: remaining);
+        // Each call paints into the shared composite buffer synchronously;
+        // only the last decode is kept (generation check), so this is one image.
+        for (var k = 0; k < action.batchRegions.length; k++) {
+          unawaited(_applyRegionComposite(action.batchRegions[k], action.batchPrevious[k]));
+        }
     }
   }
 

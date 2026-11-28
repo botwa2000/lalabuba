@@ -1,15 +1,15 @@
 {
   "_comment": "App Store 'What's New' text per language prefix, used by scripts/asc_submit_review.py for every App Store version localization. Update before each production release. 'en' is the fallback.",
-  "en": "Easier first colour: every picture now opens with the right colour already chosen, and a little \"Tap here!\" shows where to start. Your first colour gets a sparkle.",
-  "de": "Leichter loslegen: Jedes Bild öffnet sich mit der passenden Farbe, und ein kleines „Hier tippen!“ zeigt, wo du anfängst. Deine erste Farbe funkelt.",
-  "es": "Empezar es más fácil: cada dibujo se abre con el color correcto ya elegido y un pequeño «¡Toca aquí!» muestra dónde empezar. Tu primer color brilla.",
-  "fr": "Plus facile de commencer : chaque dessin s'ouvre avec la bonne couleur déjà choisie, et un petit « Touche ici ! » montre où commencer. Ta première couleur scintille.",
-  "it": "Iniziare è più facile: ogni disegno si apre con il colore giusto già scelto e un piccolo \"Tocca qui!\" mostra da dove partire. Il tuo primo colore brilla.",
-  "nl": "Makkelijker beginnen: elke tekening opent met de juiste kleur al gekozen, en een klein \"Tik hier!\" laat zien waar je begint. Je eerste kleur fonkelt.",
-  "pl": "Łatwiejszy start: każdy obrazek otwiera się z dobrym kolorem już wybranym, a małe „Dotknij tutaj!” pokazuje, gdzie zacząć. Pierwszy kolor błyszczy.",
-  "pt": "Começar ficou mais fácil: cada desenho abre com a cor certa já escolhida, e um pequeno \"Toque aqui!\" mostra por onde começar. Sua primeira cor brilha.",
-  "ru": "Начать проще: каждая картинка открывается с уже выбранным нужным цветом, а маленькое «Нажми сюда!» показывает, с чего начать. Первый цвет сверкает.",
-  "tr": "Başlamak daha kolay: her resim doğru renk seçili olarak açılır ve küçük bir \"Buraya dokun!\" nereden başlayacağını gösterir. İlk rengin parıldar.",
-  "hi": "शुरू करना आसान: हर तस्वीर सही रंग पहले से चुने हुए खुलती है, और एक छोटा \"यहाँ टैप करो!\" दिखाता है कहाँ से शुरू करें। तुम्हारा पहला रंग चमकता है।",
-  "zh": "更容易开始：每张图打开时已选好合适的颜色，小小的“点这里！”告诉你从哪里开始。你的第一笔颜色会闪闪发光。"
+  "en": "Finish more pictures: a progress bar and little cheers keep you going, and from 75% \"✨ Fill the rest\" completes the picture. Challenge a friend straight on WhatsApp.",
+  "de": "Mehr Bilder fertig malen: Ein Fortschrittsbalken und kleine Anfeuerungen helfen, und ab 75 % malt „✨ Rest ausmalen“ das Bild fertig. Freunde direkt per WhatsApp herausfordern.",
+  "es": "Termina más dibujos: una barra de progreso y ánimos te acompañan, y desde el 75 % «✨ Colorear el resto» completa el dibujo. Reta a un amigo directo por WhatsApp.",
+  "fr": "Finis plus de dessins : une barre de progression et des encouragements t'aident, et dès 75 % « ✨ Colorier le reste » termine le dessin. Défie un ami directement sur WhatsApp.",
+  "it": "Finisci più disegni: una barra dei progressi e qualche incoraggiamento ti aiutano, e dal 75% «✨ Colora il resto» completa il disegno. Sfida un amico direttamente su WhatsApp.",
+  "nl": "Maak meer platen af: een voortgangsbalk en aanmoedigingen helpen, en vanaf 75% kleurt \"✨ Kleur de rest\" de plaat af. Daag een vriend direct uit via WhatsApp.",
+  "pl": "Kończ więcej obrazków: pasek postępu i dopingi pomagają, a od 75% „✨ Pokoloruj resztę” kończy obrazek. Rzuć wyzwanie przyjacielowi prosto na WhatsAppie.",
+  "pt": "Termine mais desenhos: uma barra de progresso e torcida ajudam, e a partir de 75% \"✨ Pintar o resto\" completa o desenho. Desafie um amigo direto no WhatsApp.",
+  "ru": "Дорисовывай больше картинок: полоска прогресса и подбадривания помогают, а с 75 % «✨ Раскрасить остальное» завершит рисунок. Вызов другу — прямо в WhatsApp.",
+  "tr": "Daha çok resim bitir: ilerleme çubuğu ve küçük tezahüratlar yardım eder, %75'ten sonra \"✨ Kalanı boya\" resmi tamamlar. Arkadaşına doğrudan WhatsApp'tan meydan oku.",
+  "hi": "और तस्वीरें पूरी करो: प्रगति पट्टी और हौसला बढ़ाने वाले संदेश मदद करते हैं, और 75% के बाद \"✨ बाकी रंग भरें\" तस्वीर पूरी कर देता है। दोस्त को सीधे WhatsApp पर चुनौती दो।",
+  "zh": "完成更多画作：进度条和加油提示陪着你，涂到 75% 后，“✨ 自动涂完”帮你完成整幅画。还能直接在 WhatsApp 上向朋友发起挑战。"
 }

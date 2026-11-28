@@ -9,6 +9,9 @@ name: Flutter — Store Release (manual, Claude-triggered)
 # then starts "appstore-submit" (never both at once: one Codemagic Mac),
 # which waits for that new build to finish processing and submits it for App
 # Store review (What's New from flutter_app/store/whats_new.json).
+# Store review only with submit_for_review=true (default false): then
+# track=production publishes Android to Play production and submits iOS for
+# App Store review. false = Play test track + TestFlight only.
 
 on:
   workflow_dispatch:
@@ -32,6 +35,11 @@ on:
           - alpha
           - beta
           - production
+      submit_for_review:
+        description: 'Send to store review (Play production / App Store review). false = test channels only'
+        required: true
+        default: false
+        type: boolean
 
 jobs:
   # ── Android ──────────────────────────────────────────────────────────────────
@@ -43,6 +51,14 @@ jobs:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
     steps:
+      # Play production IS a store submission: it needs submit_for_review=true
+      # (the owner's go). false + production stops here before anything is built.
+      - name: Guard — production needs submit_for_review
+        if: ${{ inputs.track == 'production' && !inputs.submit_for_review }}
+        run: |
+          echo "::error::track=production publishes to Play production; pass submit_for_review=true only with the owner's go"
+          exit 1
+
       - name: Checkout repository
         uses: actions/checkout@v4
 
@@ -144,7 +160,7 @@ jobs:
         timeout-minutes: 60
         env:
           CM_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
-          SUBMIT: ${{ inputs.track == 'production' }}
+          SUBMIT: ${{ inputs.track == 'production' && inputs.submit_for_review }}
         run: |
           # Strictly sequential: the Codemagic account has ONE concurrent Mac.
           # Triggering both at once let appstore-submit grab the machine and

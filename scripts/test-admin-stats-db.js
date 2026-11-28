@@ -185,6 +185,21 @@ const sum = (rows, k) => rows.reduce((a, r) => a + (r[k] || 0), 0);
     assert.strictEqual((await db.query("SELECT traffic FROM usage_installs WHERE install_id = $1", [id(8)])).rows[0].traffic, "review");
   });
 
+  await t("finished pictures split: by the child vs with ✨ Fill the rest (props.mode = autofill)", async () => {
+    const done = (ts, platform, install, props) => db.query(
+      `INSERT INTO usage_events (ts, platform, install_id, visitor_hash, event, props, traffic) VALUES ($1,$2,$3,$4,'complete',$5,'human')`,
+      [ts, platform, install, install ? null : "hashdone", props]);
+    await done(ago(1), "web", null, { difficulty: "easy" });
+    await done(ago(1), "web", null, { difficulty: "easy", mode: "autofill" });
+    await done(ago(1), "web", null, { difficulty: "easy", mode: "autofill" });
+    await done(ago(1), "android", B, { difficulty: "easy", mode: "autofill" });
+    const rows = (await stats.getStats({ range: "7d" })).behaviour.dropoff;
+    const web = rows.find((r) => r.platform === "web" && r.difficulty === "easy");
+    assert.deepStrictEqual([web.completed, web.bySelf, web.byAutofill], [3, 1, 2]);
+    const and = rows.find((r) => r.platform === "android" && r.difficulty === "easy");
+    assert.deepStrictEqual([and.completed, and.bySelf, and.byAutofill], [1, 0, 1]);
+  });
+
   console.log(`\n${n} passed`);
   process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });

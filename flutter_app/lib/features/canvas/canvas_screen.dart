@@ -19,6 +19,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:gal/gal.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:showcaseview/showcaseview.dart';
@@ -111,6 +112,20 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   _Progress? _progress;
   CanvasState? _progressOf;
   bool _abandonSent = false;
+
+  // Growth plan L12b (same as the web): nudges at 25 / 50 / 75 % (once each per
+  // picture) and from 75 % "✨ Fill the rest" as a reward; a finish that used it
+  // is logged as complete with mode=autofill.
+  static const _nudges = [(0.75, 'nudge75'), (0.5, 'nudge50'), (0.25, 'nudge25')];
+  static const double _autofillAt = 0.75;
+  final Set<String> _nudgesShown = {};
+  String? _nudgeKey;
+  Timer? _nudgeTimer;
+  bool _autofilling = false;
+  bool _autofillUsed = false;
+  Size? _canvasSize;
+  int _autoSparkleSeq = 0;
+  final Map<int, Offset> _autoSparkles = {}; // seq → where (canvas coords)
   String _difficulty = 'medium';
   List<SubjectCard>? _ideas;
   String? _challengeCid;
@@ -175,6 +190,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   @override
   void dispose() {
     _reportAbandon(); // leaving the canvas with a started, unfinished picture
+    _nudgeTimer?.cancel();
     _transformCtrl.dispose();
     _disposeScreenSnap();
     super.dispose();
@@ -236,6 +252,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     ref.read(canvasProvider.notifier).reset();
     _firstFillDone = false;
     _sparkleAt = null;
+    _resetFinishHelpers();
     final settings = ref.read(settingsProvider).value;
     final difficulty = widget.args.preloadedDifficulty;
     _difficulty = difficulty;
@@ -302,6 +319,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     _abandonSent = false;
     _progress = null;
     _progressOf = null;
+    _resetFinishHelpers();
     _ideas = null;
     _imageUrl = null;
     _imageBytes = null;
@@ -673,6 +691,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
         });
         AnalyticsService.track('first_fill', {'difficulty': _difficulty});
       }
+      if (next.isReady && !_celebrationShown && !_autofilling) _maybeNudge(next);
       if (!_celebrationShown &&
           next.isReady &&
           next.isComplete &&
@@ -946,6 +965,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                   ),
                 ),
               _buildProgressPill(context, canvas),
+              _buildNudge(context, canvas),
+              _buildAutofillButton(context, canvas, l10n),
               if (_errorMsg != null)
                 Positioned.fill(child: _buildError(context, l10n)),
             ],
@@ -991,6 +1012,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                               message: l10n.t('generating',
                                   {'subject': _displayLabel}))),
                     _buildProgressPill(context, canvas),
+                    _buildNudge(context, canvas),
+                    _buildAutofillButton(context, canvas, l10n),
                     if (_errorMsg != null)
                       Positioned.fill(child: _buildError(context, l10n)),
                   ],
@@ -1079,6 +1102,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   Widget _buildInteractiveCanvas(BuildContext context, CanvasState canvas) {
     return LayoutBuilder(builder: (ctx, constraints) {
       final size = Size(constraints.maxWidth, constraints.maxHeight);
+      _canvasSize = size;
       final showHint = canvas.isReady && !_firstFillDone && !_isGenerating;
       _hintCenter = showHint ? _hintCenterFor(canvas, size) : null;
       final hintAt = _hintCenter;
@@ -1106,6 +1130,16 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                 center: sparkleAt,
                 onDone: () {
                   if (mounted) setState(() => _sparkleAt = null);
+                },
+              ),
+            ),
+          for (final e in _autoSparkles.entries)
+            Positioned.fill(
+              child: FirstFillSparkle(
+                key: ValueKey('autofill-sparkle-${e.key}'),
+                center: e.value,
+                onDone: () {
+                  if (mounted) setState(() => _autoSparkles.remove(e.key));
                 },
               ),
             ),
@@ -1204,6 +1238,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   }
 
   void _onTap(Offset pos, Size size) {
+    if (_autofilling) return; // "Fill the rest" is colouring — let it finish
     final notifier = ref.read(canvasProvider.notifier);
     // The eraser (transparent active colour) must clear WHATEVER is under the
     // finger — both region fills and freehand pencil/doodle strokes. Region
@@ -1912,6 +1947,162 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     return _progress!;
   }
 
+  void _resetFinishHelpers() {
+    _nudgeTimer?.cancel();
+    _nudgesShown.clear();
+    _nudgeKey = null;
+    _autofilling = false;
+    _autofillUsed = false;
+    _autoSparkles.clear();
+  }
+
+  /// Highest milestone reached that wasn't shown yet for this picture — one at a
+  /// time, so a jump from 20 % to 60 % shows "Halfway", not both (web parity).
+  void _maybeNudge(CanvasState canvas) {
+    final total = canvas.regionColorMap.length;
+    if (total == 0 || !canvas.hasMeaningfulProgress) return;
+    final done = canvas.colouredTargetCount.clamp(0, total);
+    if (done >= total || canvas.isComplete) return;
+    final ratio = done / total;
+    for (final (at, key) in _nudges) {
+      if (ratio < at) continue;
+      if (_nudgesShown.contains(key)) return;
+      for (final (at2, key2) in _nudges) {
+        if (at2 <= at) _nudgesShown.add(key2);
+      }
+      final l10n = ref.read(l10nProvider);
+      _nudgeTimer?.cancel();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        setState(() => _nudgeKey = key);
+        ref.read(narrationProvider.notifier).speak(l10n.t(key), l10n.locale);
+        _nudgeTimer = Timer(const Duration(milliseconds: 3200), () {
+          if (mounted) setState(() => _nudgeKey = null);
+        });
+      });
+      return;
+    }
+  }
+
+  double _ratio(CanvasState canvas) {
+    final total = canvas.regionColorMap.length;
+    if (total == 0) return 0;
+    return canvas.colouredTargetCount.clamp(0, total) / total;
+  }
+
+  /// "Halfway! Almost there 💪" — above the progress pill, a few seconds.
+  Widget _buildNudge(BuildContext context, CanvasState canvas) {
+    final key = _nudgeKey;
+    if (key == null || !canvas.isReady || _celebrationShown || _errorMsg != null) {
+      return const SizedBox.shrink();
+    }
+    final l10n = ref.read(l10nProvider);
+    return Positioned(
+      left: 8,
+      right: 8,
+      bottom: 44,
+      child: IgnorePointer(
+        child: Align(
+          alignment: Alignment.bottomLeft,
+          child: TweenAnimationBuilder<double>(
+            key: ValueKey('nudge-$key'),
+            tween: Tween(begin: 0.6, end: 1),
+            duration: const Duration(milliseconds: 320),
+            curve: Curves.elasticOut,
+            builder: (_, v, child) => Transform.scale(
+                scale: v, alignment: Alignment.bottomLeft, child: child),
+            child: Container(
+              key: const ValueKey('color-nudge'),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF4D6),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFFFC94D), width: 1.5),
+                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 10, offset: const Offset(0, 3))],
+              ),
+              child: Text(
+                l10n.t(key),
+                style: GoogleFonts.fredoka(
+                    fontSize: 15, fontWeight: FontWeight.w700, color: const Color(0xFF5A3E00)),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// "✨ Fill the rest" from 75 % — bottom-right of the canvas.
+  Widget _buildAutofillButton(BuildContext context, CanvasState canvas, L10n l10n) {
+    if (!canvas.isReady || _celebrationShown || _autofilling || _isGenerating ||
+        _errorMsg != null || canvas.isComplete || !canvas.hasMeaningfulProgress ||
+        _ratio(canvas) < _autofillAt) {
+      return const SizedBox.shrink();
+    }
+    return Positioned(
+      right: 8,
+      bottom: 8,
+      child: FilledButton(
+        key: const ValueKey('autofill-btn'),
+        style: FilledButton.styleFrom(
+          backgroundColor: const Color(0xFF7C5CFF),
+          foregroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          minimumSize: const Size(0, 40),
+          shape: const StadiumBorder(),
+          elevation: 3,
+        ),
+        onPressed: _autofillRest,
+        child: Text(l10n.t('autofillBtn'),
+            style: GoogleFonts.fredoka(fontSize: 15, fontWeight: FontWeight.w700)),
+      ),
+    );
+  }
+
+  Future<void> _autofillRest() async {
+    final canvas = ref.read(canvasProvider);
+    if (_autofilling || _celebrationShown || !canvas.isReady) return;
+    final settings = ref.read(settingsProvider).value;
+    final palette = _getPaletteColors(settings?.palette ?? 'classic', settings?.colorCount ?? 12);
+    HapticFeedback.mediumImpact();
+    _nudgeTimer?.cancel();
+    setState(() {
+      _autofilling = true;
+      _autofillUsed = true;
+      _nudgeKey = null;
+    });
+    final d = canvas.detection;
+    final n = canvas.missingTargets.length;
+    try {
+      await ref.read(canvasProvider.notifier).autofillRest(
+        freePalette: palette,
+        step: Duration(milliseconds: (1200 / (n == 0 ? 1 : n)).round().clamp(20, 90)),
+        onEach: (id) {
+          final size = _canvasSize;
+          if (!mounted || d == null || size == null) return;
+          Region? r;
+          for (final x in d.regions) {
+            if (x.id == id) { r = x; break; }
+          }
+          if (r == null) return;
+          final rect = fitImageRect(d.width.toDouble(), d.height.toDouble(), size.width, size.height);
+          final at = Offset(rect.left + r.centroid.dx * rect.width / d.width,
+              rect.top + r.centroid.dy * rect.height / d.height);
+          setState(() => _autoSparkles[++_autoSparkleSeq] = at);
+        },
+      );
+    } finally {
+      if (mounted) setState(() => _autofilling = false);
+    }
+    // Free mode celebrates at ~90 %; colour-by-number at 100 %. Both are reached
+    // now, and the listener fires the celebration — unless it was already
+    // complete before (nothing missing), then finish here like "I'm finished!".
+    final after = ref.read(canvasProvider);
+    if (!_celebrationShown && mounted && after.hasMeaningfulProgress && after.isComplete) {
+      _onFinishPressed(after);
+    }
+  }
+
   /// A picture that was started (first colour) and is left before it was
   /// finished: counted once, with the share of its areas coloured in 5% steps.
   /// Uses the cached progress so it is safe from dispose().
@@ -1944,12 +2135,31 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
             border: Border.all(color: done ? Colors.green : cs.outlineVariant, width: 1.5),
             boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.10), blurRadius: 8, offset: const Offset(0, 2))],
           ),
-          child: Text(
-            '🎨 ${p.done.clamp(0, p.total)} / ${p.total}',
-            style: GoogleFonts.fredoka(
-                fontSize: 14, fontWeight: FontWeight.w700,
-                color: done ? Colors.green.shade700 : cs.onSurface),
-          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            const Text('🎨', style: TextStyle(fontSize: 13)),
+            const SizedBox(width: 6),
+            // The bar: how close the child is, at a glance (web: .color-progress-bar).
+            SizedBox(
+              width: 46,
+              height: 7,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(99),
+                child: LinearProgressIndicator(
+                  key: const ValueKey('color-progress-bar'),
+                  value: p.total == 0 ? 0 : p.done.clamp(0, p.total) / p.total,
+                  backgroundColor: cs.outlineVariant.withValues(alpha: 0.45),
+                  color: done ? Colors.green : const Color(0xFF7C5CFF),
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              '${p.done.clamp(0, p.total)} / ${p.total}',
+              style: GoogleFonts.fredoka(
+                  fontSize: 14, fontWeight: FontWeight.w700,
+                  color: done ? Colors.green.shade700 : cs.onSurface),
+            ),
+          ]),
         ),
       ),
     );
@@ -2102,6 +2312,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       'is_free_mode': canvas.isFreeMode,
       'source': widget.args.source,
       'duration_ms': durationMs,
+      if (_autofillUsed) 'mode': 'autofill',
     });
 
     final l10n = ref.read(l10nProvider);
@@ -2601,7 +2812,10 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
         ? '&img=${Uri.encodeQueryComponent(imgPath)}'
         : '';
     final lang = ref.read(l10nProvider).locale.split(RegExp('[-_]')).first;
-    final challengeUrl = '$baseUrl/challenge?subject=$encodedSubject&seed=$seed&cid=$cid$imgParam&l=$lang';
+    // The web share format directly (no /challenge → 301 hop), so WhatsApp &
+    // co. read the picture preview from the first response (1.0.29).
+    final challengeUrl =
+        '$baseUrl/?s=1&q=$encodedSubject&d=$_difficulty&seed=$seed&cid=$cid$imgParam&l=$lang';
     final l10n = ref.read(l10nProvider);
     final cs = Theme.of(context).colorScheme;
 
@@ -2622,6 +2836,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
               ),
               const SizedBox(height: 16),
               Container(
+                key: ValueKey('challenge-qr|$challengeUrl'), // read by integration tests
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: Colors.white,
@@ -2649,46 +2864,71 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 18),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    child: Text(l10n.t('backConfirmStay'),
-                        style: GoogleFonts.nunito()),
-                  ),
-                  const SizedBox(width: 8),
-                  FilledButton.icon(
-                    onPressed: () async {
-                      Navigator.pop(ctx);
-                      final text = l10n.t('challengeText',
-                          {'subject': _displayLabel});
-                      try {
-                        await SharePlus.instance.share(ShareParams(
-                          text: '$text\n$challengeUrl',
-                          subject: 'Lalabuba Challenge 🏆',
-                          sharePositionOrigin: _shareOrigin(),
-                        ));
-                        AnalyticsService.track('challenge_created', {'cid': cid});
-                        // Credit the "challenger" sticker.
-                        unawaited(ref
-                            .read(progressProvider.notifier)
-                            .recordChallengeCreated()
-                            .then(_toastBadges));
-                      } catch (_) {}
-                    },
-                    icon: const Icon(Icons.share_rounded, size: 18),
-                    label: Text(l10n.t('challengeShare'),
-                        style: GoogleFonts.fredoka(
-                            fontWeight: FontWeight.w700)),
-                  ),
-                ],
+              // Same as the web share box: the phone's share sheet, WhatsApp
+              // straight away, or close. challenge_create counts a link only
+              // once it was actually sent (via = share | whatsapp).
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  key: const ValueKey('challenge-send-btn'),
+                  onPressed: () async {
+                    Navigator.pop(ctx);
+                    final text = l10n.t('challengeText', {'subject': _displayLabel});
+                    try {
+                      final r = await SharePlus.instance.share(ShareParams(
+                        text: '$text\n$challengeUrl',
+                        subject: 'Lalabuba Challenge 🏆',
+                        sharePositionOrigin: _shareOrigin(),
+                      ));
+                      // Android often can't tell (unavailable); only a cancel is "not sent".
+                      if (r.status != ShareResultStatus.dismissed) _challengeSent(cid, 'share');
+                    } catch (_) {}
+                  },
+                  child: Text(l10n.t('shareSendBtn'),
+                      style: GoogleFonts.fredoka(fontWeight: FontWeight.w700)),
+                ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  key: const ValueKey('challenge-whatsapp-btn'),
+                  style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF25D366),
+                      foregroundColor: Colors.white),
+                  onPressed: () async {
+                    Navigator.pop(ctx);
+                    final text = l10n.t('challengeText', {'subject': _displayLabel});
+                    final wa = Uri.parse(
+                        'https://wa.me/?text=${Uri.encodeComponent('$text $challengeUrl')}');
+                    try {
+                      if (await launchUrl(wa, mode: LaunchMode.externalApplication)) {
+                        _challengeSent(cid, 'whatsapp');
+                      }
+                    } catch (_) {}
+                  },
+                  child: Text('WhatsApp',
+                      style: GoogleFonts.fredoka(fontWeight: FontWeight.w700)),
+                ),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(l10n.t('backConfirmStay'), style: GoogleFonts.nunito()),
               ),
             ],
           ),
         ),
       ),
     );
+  }
+
+  void _challengeSent(String cid, String via) {
+    AnalyticsService.track('challenge_created', {'cid': cid, 'via': via});
+    // Credit the "challenger" sticker.
+    unawaited(ref
+        .read(progressProvider.notifier)
+        .recordChallengeCreated()
+        .then(_toastBadges));
   }
 
   // ─── Canvas capture ───────────────────────────────────────────────────────────
