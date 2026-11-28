@@ -195,7 +195,7 @@ export function updateSettingsUI() {
         <span class="settings-account-avatar">${avatarEmoji}</span>
         <span class="settings-account-info">
           <span class="settings-account-name">${name || _session.email.split('@')[0]}</span>
-          <span class="settings-account-status" data-i18n="accountSignedInStatus">✓ Progress saved</span>
+          <span class="settings-account-status" data-i18n="accountSignedInStatus">${t('accountSignedInStatus')}</span>
         </span>
         <span class="settings-account-arrow">›</span>
       </div>
@@ -205,8 +205,8 @@ export function updateSettingsUI() {
       <div class="settings-account-row" id="account-open-btn" role="button" tabindex="0">
         <span class="settings-account-avatar">👤</span>
         <span class="settings-account-info">
-          <span class="settings-account-name" data-i18n="accountSaveProgress">Save progress</span>
-          <span class="settings-account-status" data-i18n="accountSaveProgressSub">Free · Sync across devices</span>
+          <span class="settings-account-name" data-i18n="accountSaveProgress">${t('accountSaveProgress')}</span>
+          <span class="settings-account-status" data-i18n="accountSaveProgressSub">${t('accountSaveProgressSub')}</span>
         </span>
         <span class="settings-account-arrow">›</span>
       </div>

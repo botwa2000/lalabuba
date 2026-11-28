@@ -60,6 +60,12 @@ for (const f of fs.readdirSync(root).filter((f) => f.endsWith(".html"))) {
 for (const f of fs.readdirSync(path.join(root, "js")).filter((f) => f.endsWith(".js"))) {
   const js = fs.readFileSync(path.join(root, "js", f), "utf8");
   for (const m of js.matchAll(/\bt\(\s*['"]([A-Za-z][A-Za-z0-9_]*)['"]/g)) note(m[1], `js/${f}`);
+  // A template that writes data-i18n="k">literal text< shows that literal until applyTranslations() runs again,
+  // so a file that builds HTML after page load must call applyTranslations or put ${t('k')} inside.
+  for (const m of js.matchAll(/data-i18n="([^"]+)">([^<$]*\p{L}[^<]*)</gu)) {
+    note(m[1], `js/${f}`);
+    if (!/applyTranslations\(/.test(js)) problems.push(`js/${f}: data-i18n="${m[1]}" with literal "${m[2].trim().slice(0, 30)}" is never translated (use \${t('${m[1]}')})`);
+  }
 }
 for (const [k, where] of used) if (!(k in en)) problems.push(`"${k}" used in ${where} but not defined in English`);
 

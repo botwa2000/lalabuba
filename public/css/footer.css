@@ -70,6 +70,7 @@
 .footer-nav {
   display: flex;
   flex-direction: row;
+  flex-wrap: wrap;          /* long labels (it/pl/ru) move to the next line instead of breaking inside */
   align-items: center;
   justify-content: center;
   gap: 8px;
@@ -80,6 +81,7 @@
 }
 .footer-nav a {
   color: var(--purple);
+  white-space: nowrap;
   text-decoration: none;
 }
 .footer-nav a:hover { text-decoration: underline; }
