@@ -453,6 +453,16 @@ const TRANSLATIONS = {
     maxPickerTitle: "🎨 Pick a color!",
     maxPickerHint: "Tap any color to paint with it",
     linkExpiredError: "This shared link has expired — generate a new coloring page! 🎨",
+    // Level-card captions + store badges (2026-11-28)
+    lvlMetaEasy: "6 colors · Numbers on",
+    lvlMetaMedium: "8 colors · Numbers on",
+    lvlMetaHard: "12 colors · optional",
+    lvlMetaExtreme: "32+ colors · free style",
+    lvlMetaExtremeLocked: "🔒 Finish Easy, Medium & Hard first",
+    badgeAppStoreSub: "Download on the",
+    badgeGooglePlaySub: "Get it on",
+    srGeneratorHeading: "Draw a Coloring Page",
+    srWorkspaceHeading: "Color Your Drawing",
   },
   de: {
     // -- Rewards system (parity with Flutter, auto-added) --
@@ -907,6 +917,16 @@ const TRANSLATIONS = {
     accountSaveChild: "Profil speichern →",
     accountBackToChildren: "← Zurück",
     accountSaving: "Wird gespeichert…",
+    // Level-card captions + store badges (2026-11-28)
+    lvlMetaEasy: "6 Farben · mit Zahlen",
+    lvlMetaMedium: "8 Farben · mit Zahlen",
+    lvlMetaHard: "12 Farben · Zahlen optional",
+    lvlMetaExtreme: "32+ Farben · freies Malen",
+    lvlMetaExtremeLocked: "🔒 Erst Leicht, Mittel & Schwer schaffen",
+    badgeAppStoreSub: "Laden im",
+    badgeGooglePlaySub: "Jetzt bei",
+    srGeneratorHeading: "Ausmalbild zeichnen lassen",
+    srWorkspaceHeading: "Dein Bild ausmalen",
   },
   ru: {
     // -- Rewards system (parity with Flutter, auto-added) --
@@ -1361,6 +1381,16 @@ const TRANSLATIONS = {
     accountSaveChild: "Сохранить профиль →",
     accountBackToChildren: "← Назад",
     accountSaving: "Сохраняем…",
+    // Level-card captions + store badges (2026-11-28)
+    lvlMetaEasy: "6 цветов · с цифрами",
+    lvlMetaMedium: "8 цветов · с цифрами",
+    lvlMetaHard: "12 цветов · цифры по желанию",
+    lvlMetaExtreme: "32+ цвета · свободная раскраска",
+    lvlMetaExtremeLocked: "🔒 Сначала пройди Легко, Средне и Сложно",
+    badgeAppStoreSub: "Загрузите в",
+    badgeGooglePlaySub: "Доступно в",
+    srGeneratorHeading: "Нарисовать раскраску",
+    srWorkspaceHeading: "Раскрась свой рисунок",
   },
   fr: {
     // -- Rewards system (parity with Flutter, auto-added) --
@@ -1815,6 +1845,16 @@ const TRANSLATIONS = {
     accountSaveChild: "Enregistrer le profil →",
     accountBackToChildren: "← Retour",
     accountSaving: "Enregistrement…",
+    // Level-card captions + store badges (2026-11-28)
+    lvlMetaEasy: "6 couleurs · avec numéros",
+    lvlMetaMedium: "8 couleurs · avec numéros",
+    lvlMetaHard: "12 couleurs · numéros au choix",
+    lvlMetaExtreme: "32+ couleurs · coloriage libre",
+    lvlMetaExtremeLocked: "🔒 Termine d'abord Facile, Moyen et Difficile",
+    badgeAppStoreSub: "Télécharger dans l'",
+    badgeGooglePlaySub: "Disponible sur",
+    srGeneratorHeading: "Créer un coloriage",
+    srWorkspaceHeading: "Colorie ton dessin",
   },
   es: {
     // -- Rewards system (parity with Flutter, auto-added) --
@@ -2269,6 +2309,16 @@ const TRANSLATIONS = {
     accountSaveChild: "Guardar perfil →",
     accountBackToChildren: "← Volver",
     accountSaving: "Guardando…",
+    // Level-card captions + store badges (2026-11-28)
+    lvlMetaEasy: "6 colores · con números",
+    lvlMetaMedium: "8 colores · con números",
+    lvlMetaHard: "12 colores · números opcionales",
+    lvlMetaExtreme: "32+ colores · estilo libre",
+    lvlMetaExtremeLocked: "🔒 Primero supera Fácil, Medio y Difícil",
+    badgeAppStoreSub: "Descárgalo en el",
+    badgeGooglePlaySub: "Disponible en",
+    srGeneratorHeading: "Crear un dibujo para colorear",
+    srWorkspaceHeading: "Colorea tu dibujo",
   },
   pt: {
     // -- Rewards system (parity with Flutter, auto-added) --
@@ -2723,6 +2773,16 @@ const TRANSLATIONS = {
     accountSaveChild: "Salvar perfil →",
     accountBackToChildren: "← Voltar",
     accountSaving: "Salvando…",
+    // Level-card captions + store badges (2026-11-28)
+    lvlMetaEasy: "6 cores · com números",
+    lvlMetaMedium: "8 cores · com números",
+    lvlMetaHard: "12 cores · números opcionais",
+    lvlMetaExtreme: "32+ cores · pintura livre",
+    lvlMetaExtremeLocked: "🔒 Primeiro complete Fácil, Médio e Difícil",
+    badgeAppStoreSub: "Baixar na",
+    badgeGooglePlaySub: "Disponível no",
+    srGeneratorHeading: "Criar um desenho para colorir",
+    srWorkspaceHeading: "Pinte seu desenho",
   },
   it: {
     // -- Rewards system (parity with Flutter, auto-added) --
@@ -3177,6 +3237,16 @@ const TRANSLATIONS = {
     accountSaveChild: "Salva profilo →",
     accountBackToChildren: "← Indietro",
     accountSaving: "Salvataggio…",
+    // Level-card captions + store badges (2026-11-28)
+    lvlMetaEasy: "6 colori · con numeri",
+    lvlMetaMedium: "8 colori · con numeri",
+    lvlMetaHard: "12 colori · numeri a scelta",
+    lvlMetaExtreme: "32+ colori · stile libero",
+    lvlMetaExtremeLocked: "🔒 Prima completa Facile, Medio e Difficile",
+    badgeAppStoreSub: "Scarica su",
+    badgeGooglePlaySub: "Disponibile su",
+    srGeneratorHeading: "Crea un disegno da colorare",
+    srWorkspaceHeading: "Colora il tuo disegno",
   },
   nl: {
     // -- Rewards system (parity with Flutter, auto-added) --
@@ -3631,6 +3701,16 @@ const TRANSLATIONS = {
     accountSaveChild: "Profiel opslaan →",
     accountBackToChildren: "← Terug",
     accountSaving: "Opslaan…",
+    // Level-card captions + store badges (2026-11-28)
+    lvlMetaEasy: "6 kleuren · met nummers",
+    lvlMetaMedium: "8 kleuren · met nummers",
+    lvlMetaHard: "12 kleuren · nummers optioneel",
+    lvlMetaExtreme: "32+ kleuren · vrij kleuren",
+    lvlMetaExtremeLocked: "🔒 Eerst Makkelijk, Gemiddeld & Moeilijk halen",
+    badgeAppStoreSub: "Download in de",
+    badgeGooglePlaySub: "Ontdek het op",
+    srGeneratorHeading: "Kleurplaat laten tekenen",
+    srWorkspaceHeading: "Kleur je tekening",
   },
   pl: {
     // -- Rewards system (parity with Flutter, auto-added) --
@@ -4085,6 +4165,16 @@ const TRANSLATIONS = {
     accountSaveChild: "Zapisz profil →",
     accountBackToChildren: "← Wstecz",
     accountSaving: "Zapisujemy…",
+    // Level-card captions + store badges (2026-11-28)
+    lvlMetaEasy: "6 kolorów · z numerami",
+    lvlMetaMedium: "8 kolorów · z numerami",
+    lvlMetaHard: "12 kolorów · numery do wyboru",
+    lvlMetaExtreme: "32+ kolory · dowolne kolorowanie",
+    lvlMetaExtremeLocked: "🔒 Najpierw ukończ Łatwy, Średni i Trudny",
+    badgeAppStoreSub: "Pobierz z",
+    badgeGooglePlaySub: "Pobierz z",
+    srGeneratorHeading: "Stwórz kolorowankę",
+    srWorkspaceHeading: "Pokoloruj swój obrazek",
   },
   tr: {
     // -- Rewards system (parity with Flutter, auto-added) --
@@ -4539,6 +4629,16 @@ const TRANSLATIONS = {
     accountSaveChild: "Profili kaydet →",
     accountBackToChildren: "← Geri",
     accountSaving: "Kaydediliyor…",
+    // Level-card captions + store badges (2026-11-28)
+    lvlMetaEasy: "6 renk · numaralı",
+    lvlMetaMedium: "8 renk · numaralı",
+    lvlMetaHard: "12 renk · numaralar isteğe bağlı",
+    lvlMetaExtreme: "32+ renk · serbest boyama",
+    lvlMetaExtremeLocked: "🔒 Önce Kolay, Orta ve Zor'u bitir",
+    badgeAppStoreSub: "Hemen indir",
+    badgeGooglePlaySub: "Hemen indir",
+    srGeneratorHeading: "Boyama sayfası çiz",
+    srWorkspaceHeading: "Resmini boya",
   },
   zh: {
     // -- Rewards system (parity with Flutter, auto-added) --
@@ -4993,6 +5093,16 @@ const TRANSLATIONS = {
     accountSaveChild: "保存档案 →",
     accountBackToChildren: "← 返回",
     accountSaving: "正在保存…",
+    // Level-card captions + store badges (2026-11-28)
+    lvlMetaEasy: "6 种颜色 · 带数字",
+    lvlMetaMedium: "8 种颜色 · 带数字",
+    lvlMetaHard: "12 种颜色 · 数字可选",
+    lvlMetaExtreme: "32+ 种颜色 · 自由涂色",
+    lvlMetaExtremeLocked: "🔒 先完成简单、中等和困难",
+    badgeAppStoreSub: "下载于",
+    badgeGooglePlaySub: "下载于",
+    srGeneratorHeading: "生成涂色画",
+    srWorkspaceHeading: "给你的画涂色",
   },
   hi: {
     // -- Rewards system (parity with Flutter, auto-added) --
@@ -5447,6 +5557,16 @@ const TRANSLATIONS = {
     accountSaveChild: "प्रोफ़ाइल सहेजें →",
     accountBackToChildren: "← वापस",
     accountSaving: "सहेजा जा रहा है…",
+    // Level-card captions + store badges (2026-11-28)
+    lvlMetaEasy: "6 रंग · नंबर के साथ",
+    lvlMetaMedium: "8 रंग · नंबर के साथ",
+    lvlMetaHard: "12 रंग · नंबर वैकल्पिक",
+    lvlMetaExtreme: "32+ रंग · खुलकर रंगो",
+    lvlMetaExtremeLocked: "🔒 पहले आसान, मध्यम और कठिन पूरा करो",
+    badgeAppStoreSub: "डाउनलोड करें",
+    badgeGooglePlaySub: "पाएँ",
+    srGeneratorHeading: "रंग भरने वाली तस्वीर बनाओ",
+    srWorkspaceHeading: "अपनी तस्वीर में रंग भरो",
   },
 };
 

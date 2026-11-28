@@ -1107,7 +1107,7 @@ function syncExtremeCard() {
   card.disabled = !unlocked;
   card.classList.toggle('level-card--locked', !unlocked);
   const meta = card.querySelector('.lc-meta');
-  if (meta) meta.textContent = unlocked ? '32+ colors · free style' : '🔒 Complete Easy, Medium & Hard first';
+  if (meta) meta.textContent = unlocked ? t('lvlMetaExtreme') : t('lvlMetaExtremeLocked');
 }
 syncExtremeCard();
 
@@ -1207,6 +1207,7 @@ document.querySelectorAll('.lang-option').forEach(btn => {
     const hdt = document.getElementById('hero-daily-text');
     if (hdt) hdt.textContent = getTranslatedDailyWord(dailyWord, lang);
     updatePaletteChip(); updateModeChip(); // refresh translated chip titles
+    syncExtremeCard(); // its caption is set here, not by data-i18n
     refreshWeekScenePill(); // re-translate the scene-of-the-week pill
     syncCanvasNumbersBtn(); // re-sync after applyTranslations() resets data-i18n buttons
     langDropdown.hidden = true;

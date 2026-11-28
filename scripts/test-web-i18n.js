@@ -63,6 +63,24 @@ for (const f of fs.readdirSync(path.join(root, "js")).filter((f) => f.endsWith("
 }
 for (const [k, where] of used) if (!(k in en)) problems.push(`"${k}" used in ${where} but not defined in English`);
 
+// Visible text in the app page must be keyed (data-i18n on the element), except brand names
+// and elements whose text JS sets from t() (listed by id/class with the file that sets it).
+const SET_BY_JS = {
+  "theme-toggle-label": "main.js syncIcon()", "chip-mode": "main.js updateModeChip()",
+  "hero-season-link": "i18n.js applyTranslations()", "lc-meta-extreme": "main.js syncExtremeCard()",
+};
+const BRANDS = new Set(["App Store", "Google Play", "WhatsApp", "Lalabuba 🎨 ·"]);
+{
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8").replace(/<(script|style)\b[\s\S]*?<\/\1>/g, "");
+  for (const m of html.matchAll(/<([a-zA-Z0-9]+)([^>]*)>([^<]*\p{L}{3,}[^<]*)</gu)) {
+    const [, tag, attrs, raw] = m, text = raw.trim();
+    if (!text || /data-i18n=/.test(attrs) || ["title", "option"].includes(tag) || BRANDS.has(text)) continue;
+    const id = (attrs.match(/\bid="([^"]+)"/) || [])[1];
+    if (id && SET_BY_JS[id]) continue;
+    problems.push(`index.html: untranslated visible text <${tag}${id ? "#" + id : ""}> "${text.slice(0, 50)}"`);
+  }
+}
+
 if (problems.length) {
   console.error(`web i18n: ${problems.length} problem(s)\n  ` + problems.join("\n  "));
   process.exit(1);

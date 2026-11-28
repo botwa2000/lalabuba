@@ -143,22 +143,22 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/css/tokens.css?v=400" />
-  <link rel="stylesheet" href="/css/header.css?v=400" />
-  <link rel="stylesheet" href="/css/hero.css?v=400" />
-  <link rel="stylesheet" href="/css/generator.css?v=400" />
-  <link rel="stylesheet" href="/css/layout.css?v=400" />
-  <link rel="stylesheet" href="/css/workspace.css?v=400" />
-  <link rel="stylesheet" href="/css/palette.css?v=400" />
-  <link rel="stylesheet" href="/css/modals.css?v=400" />
-  <link rel="stylesheet" href="/css/footer.css?v=400" />
-  <link rel="stylesheet" href="/css/print.css?v=400" />
-  <link rel="stylesheet" href="/css/cookies.css?v=400" />
-  <link rel="stylesheet" href="/css/onboarding.css?v=400" />
-  <link rel="stylesheet" href="/css/community.css?v=400" />
-  <link rel="stylesheet" href="/css/account.css?v=400" />
-  <script src="/js/cookies.js?v=400"></script>
-  <script src="/js/t.js?v=400" defer></script>
+  <link rel="stylesheet" href="/css/tokens.css?v=401" />
+  <link rel="stylesheet" href="/css/header.css?v=401" />
+  <link rel="stylesheet" href="/css/hero.css?v=401" />
+  <link rel="stylesheet" href="/css/generator.css?v=401" />
+  <link rel="stylesheet" href="/css/layout.css?v=401" />
+  <link rel="stylesheet" href="/css/workspace.css?v=401" />
+  <link rel="stylesheet" href="/css/palette.css?v=401" />
+  <link rel="stylesheet" href="/css/modals.css?v=401" />
+  <link rel="stylesheet" href="/css/footer.css?v=401" />
+  <link rel="stylesheet" href="/css/print.css?v=401" />
+  <link rel="stylesheet" href="/css/cookies.css?v=401" />
+  <link rel="stylesheet" href="/css/onboarding.css?v=401" />
+  <link rel="stylesheet" href="/css/community.css?v=401" />
+  <link rel="stylesheet" href="/css/account.css?v=401" />
+  <script src="/js/cookies.js?v=401"></script>
+  <script src="/js/t.js?v=401" defer></script>
 </head>
 <body>
   <div class="app app-hero">
@@ -267,7 +267,7 @@
 
           <!-- Generator form -->
           <section class="generator-section" aria-labelledby="generator-heading">
-            <h2 id="generator-heading" class="sr-only">Draw a Coloring Page</h2>
+            <h2 id="generator-heading" class="sr-only" data-i18n="srGeneratorHeading">Draw a Coloring Page</h2>
             <form id="generator-form" class="generator-form">
           <div class="search-bar">
             <input
@@ -297,22 +297,22 @@
             <button class="level-card" data-diff="easy" type="button">
               <span class="lc-dot" style="background:var(--green)"></span>
               <span class="lc-name" data-i18n="diffEasy">Easy 🌟</span>
-              <span class="lc-meta">6 colors · Numbers on</span>
+              <span class="lc-meta" data-i18n="lvlMetaEasy">6 colors · Numbers on</span>
             </button>
             <button class="level-card selected" data-diff="medium" type="button">
               <span class="lc-dot" style="background:var(--orange)"></span>
               <span class="lc-name" data-i18n="diffMedium">Medium 🌟🌟</span>
-              <span class="lc-meta">8 colors · Numbers on</span>
+              <span class="lc-meta" data-i18n="lvlMetaMedium">8 colors · Numbers on</span>
             </button>
             <button class="level-card" data-diff="hard" type="button">
               <span class="lc-dot" style="background:var(--red)"></span>
               <span class="lc-name" data-i18n="diffHard">Hard 🌟🌟🌟</span>
-              <span class="lc-meta">12 colors · optional</span>
+              <span class="lc-meta" data-i18n="lvlMetaHard">12 colors · optional</span>
             </button>
             <button class="level-card" data-diff="extreme" type="button">
               <span class="lc-dot" style="background:var(--ink)"></span>
               <span class="lc-name" data-i18n="diffExtreme">Extreme 🔥</span>
-              <span class="lc-meta">32+ colors · free style</span>
+              <span class="lc-meta" id="lc-meta-extreme">32+ colors · free style</span>
             </button>
           </div>
 
@@ -464,7 +464,7 @@
 
         <!-- ─── Workspace ──────────────────────────────────────────────── -->
       <section class="workspace" aria-labelledby="workspace-heading">
-        <h2 id="workspace-heading" class="sr-only">Color Your Drawing</h2>
+        <h2 id="workspace-heading" class="sr-only" data-i18n="srWorkspaceHeading">Color Your Drawing</h2>
         <div class="canvas-wrapper">
 
           <!-- Coloring hint (shown after generation) -->
@@ -605,7 +605,7 @@
             <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/>
           </svg>
           <div class="appstore-badge-text">
-            <span class="appstore-badge-sub">Download on the</span>
+            <span class="appstore-badge-sub" data-i18n="badgeAppStoreSub">Download on the</span>
             <span class="appstore-badge-title">App Store</span>
           </div>
         </a>
@@ -621,7 +621,7 @@
             <path d="M4.52.03 15.89 6.6l-2.55 2.55L3.18.24C3.62.02 4.1.03 4.52.27V.03z" fill="#34A853"/>
           </svg>
           <div class="appstore-badge-text">
-            <span class="appstore-badge-sub">Get it on</span>
+            <span class="appstore-badge-sub" data-i18n="badgeGooglePlaySub">Get it on</span>
             <span class="appstore-badge-title">Google Play</span>
           </div>
         </a>
@@ -941,8 +941,8 @@
 
   <!-- Safety net: if the main module throws before it can hide the splash screen,
        hide it here so the app never appears permanently frozen on native. -->
-  <script type="module" src="/js/main.js?v=400"></script>
-  <script type="module" src="/js/community.js?v=400"></script>
+  <script type="module" src="/js/main.js?v=401"></script>
+  <script type="module" src="/js/community.js?v=401"></script>
 
   <!-- Family members modal -->
   <div id="family-modal" class="family-modal hidden" aria-hidden="true" role="dialog" aria-labelledby="family-modal-title">
@@ -1051,7 +1051,7 @@
   <!-- Account modal (content rendered by account.js) -->
   <div id="account-modal" role="dialog" aria-modal="true" aria-label="Account" hidden></div>
 
-  <script type="module" src="/js/account.js?v=400"></script>
+  <script type="module" src="/js/account.js?v=401"></script>
 </body>
 </html>
 
