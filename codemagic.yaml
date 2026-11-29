@@ -205,6 +205,32 @@ workflows:
     artifacts:
       - $CM_BUILD_DIR/asc_localize.log
 
+  # ── App Store territory availability — manual only ───────────────────────────
+  # scripts/asc_availability.py: MODE=status lists territories; MODE=remove with
+  # TERRITORIES=CHN (default) takes them off sale and verifies. App-wide, works
+  # while a version is in review. workflowId: "appstore-availability".
+  appstore-availability:
+    name: Lalabuba iOS — App Store availability
+    max_build_duration: 15
+    instance_type: mac_mini_m2
+    triggering:
+      events: []
+    integrations:
+      app_store_connect: Bonistock ASC
+    environment:
+      xcode: "26.6"   # pinned — see flutter-release
+      vars:
+        APP_STORE_APPLE_ID: "6761691648"
+    scripts:
+      - name: App Store availability ($MODE)
+        script: |
+          PY=$(head -1 "$(command -v app-store-connect)" | sed 's/^#!//')
+          $PY -c "import jwt" 2>/dev/null || { PY=python3; $PY -m pip install --quiet pyjwt cryptography; }
+          set -o pipefail
+          PYTHONIOENCODING=utf-8 $PY scripts/asc_availability.py "${MODE:-status}" 2>&1 | tee "$CM_BUILD_DIR/asc_availability.log"
+    artifacts:
+      - $CM_BUILD_DIR/asc_availability.log
+
   # ── iOS customer reviews report — manual only ────────────────────────────────
   # Lists every written App Store review (all territories) via the ASC API.
   # workflowId to use in API call: "appstore-reviews"
