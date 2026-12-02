@@ -417,6 +417,9 @@ Items to track per tester session: generation success rate, fill accuracy, crash
 ## Child-safety moderation (lib/moderation.js)
 
 - 🔴 `node scripts/test-moderation.js`: fail-closed, three layers, nothing stored on refusal, triage, repeat attempts (part of `npm test`).
+- 🔴 `node scripts/test-gallery-cache.js` (2026-12-02, part of `npm test` + deploy gate): gallery.json parsed once however many pages render, snapshot frozen / writers get a copy / external edits seen in ≤2 s, SEO page render < 40 ms avg, load-guard shed rules + unplanned-restart classification. Guards the crawler-burst outage (event loop stalled → Swarm killed the only replica → app "drawing service is busy").
+- 🔴 Flutter `test/generate_retry_test.dart`: 502 / Cloudflare 520-523 / refused connection retried quietly (2 s, 5 s); 400/403/429/500/503/504/524 never retried. Device proof: fault proxy (1st generate → 502, 2nd → dropped) with a debug build pointed at it → picture still renders, no error screen.
+- After a prod deploy: `docker exec <app> cat /app/BUILD_COMMIT` = deployed commit; `/api/health-deep` shows `eventLoop`; `docker service logs lalabuba-prod_app | grep -E "\[eventloop\]|\[restart\]"` empty.
 - 🔴 After changing a policy text or a model, run `scripts/test-moderation-live.js` in the app container. Targets: every unsafe phrase blocked, at most 2% of innocent subjects refused, on both corpora. A phrase used to tune the policy moves out of `safety-corpus-holdout.json`.
 - 🔴 Web: 🚩 Report picture opens the sheet, a reason sends it, and the report appears under Safety in `/admin/stats`. "Picture is fine" and "Remove and block subject" both close it.
 - Never generate sexual imagery to test the picture check, and never any imagery of minors. Use stored evidence and non-sexual positives.
