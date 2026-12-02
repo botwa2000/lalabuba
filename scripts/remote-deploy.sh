@@ -38,6 +38,9 @@ echo "[1/6] pull origin/$BR"; git fetch -q origin "$BR"; git checkout -f -B "$BR
 # the image), so install the locked deps first — otherwise any test that needs a
 # dependency (e.g. test-request-security.js → jsonwebtoken) fails the gate.
 echo "[2/6] npm ci + test";  npm ci --no-audit --no-fund --loglevel=error; npm test
+# Stamp the build: lib/load-guard.js compares it across restarts to tell a deploy
+# from an unplanned restart (healthcheck kill / crash) and emails the team.
+git rev-parse HEAD > BUILD_COMMIT
 echo "[3/6] build $IMG";      docker build -t "$IMG" . >/dev/null
 echo "[4/6] deploy $NAME";    docker stack deploy -c "$STACK" "$NAME" >/dev/null
 echo "[5/6] update service";  docker service update --force --image "$IMG" "${NAME}_app" >/dev/null

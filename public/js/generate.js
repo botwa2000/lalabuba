@@ -270,7 +270,22 @@ export async function requestGeneratedImage(subject, difficulty = "medium", seed
       }
     };
 
-    let response = await post(await takeTurnstileToken());
+    // A restarting server / unreachable origin fails fast (502, Cloudflare 520-523,
+    // or fetch's network TypeError) without generating anything: retry quietly with
+    // a fresh single-use Turnstile token instead of showing "busy" (2026-11-30
+    // prod restart). Slow failures (504/524, our own timeout) are not retried.
+    const TRANSIENT = (s) => s === 502 || (s >= 520 && s <= 523);
+    const RETRY_WAITS_MS = [2000, 5000];
+    let response;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        response = await post(await takeTurnstileToken());
+        if (!TRANSIENT(response.status) || attempt >= RETRY_WAITS_MS.length) break;
+      } catch (err) {
+        if (!(err instanceof TypeError) || attempt >= RETRY_WAITS_MS.length) throw err;
+      }
+      await new Promise((r) => setTimeout(r, RETRY_WAITS_MS[attempt]));
+    }
     // A rejected token (expired / already redeemed) is not the user's fault —
     // fetch a fresh one and try once more before surfacing "Bot check failed".
     if (response.status === 403 && !isNative()) {

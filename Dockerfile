@@ -20,7 +20,7 @@ EXPOSE 3000
 # Run as the unprivileged built-in node user.
 USER node
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=5 \
   CMD wget -qO- http://127.0.0.1:3000/api/health >/dev/null 2>&1 || exit 1
 
 ENTRYPOINT ["/app/docker-entrypoint.sh"]

@@ -2,6 +2,7 @@
 import 'dart:math';
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/config/app_config.dart';
 import '../../core/di/providers.dart';
@@ -15,13 +16,15 @@ import 'generate_models.dart';
 class GenerateService {
   final Dio _dio;
 
-  GenerateService(AppConfig config)
+  GenerateService(AppConfig config, {@visibleForTesting HttpClientAdapter? adapter})
       : _dio = Dio(BaseOptions(
           baseUrl: config.generateUrl.replaceFirst('/api/generate-image', ''),
           connectTimeout: const Duration(seconds: 15),
           receiveTimeout: Duration(seconds: config.timeoutSeconds + 60),
           responseType: ResponseType.bytes,
-        ));
+        )) {
+    if (adapter != null) _dio.httpClientAdapter = adapter;
+  }
 
   Future<GenerationResult> generate({
     required String subject,
@@ -64,19 +67,40 @@ class GenerateService {
     );
 
     try {
-      final response = await _dio.post(
-        '/api/generate-image',
-        data: req.toJson(),
-        cancelToken: cancel,
-        options: Options(
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Device-ID': deviceId,
-            ...UsageService.clientHeaders,
-            if (appCheckToken != null) 'X-Firebase-AppCheck': appCheckToken,
-          },
-        ),
-      );
+      Future<Response<dynamic>> post() => _dio.post(
+            '/api/generate-image',
+            data: req.toJson(),
+            cancelToken: cancel,
+            options: Options(
+              headers: {
+                'Content-Type': 'application/json',
+                'X-Device-ID': deviceId,
+                ...UsageService.clientHeaders,
+                if (appCheckToken != null) 'X-Firebase-AppCheck': appCheckToken,
+              },
+            ),
+          );
+
+      // A server restart or a stalled origin answers in milliseconds with 502 /
+      // Cloudflare 52x or a refused connection — the drawing never ran, so a
+      // quiet retry is safe and the child never sees "busy" for a blip
+      // (2026-11-30: prod restarted, 6 s gap, the app showed the error screen).
+      // Slow failures (504/524, our own timeout) are not retried.
+      late Response<dynamic> response;
+      for (var attempt = 0;; attempt++) {
+        try {
+          response = await post();
+          break;
+        } on DioException catch (e) {
+          if (CancelToken.isCancel(e) ||
+              attempt >= retryWaits.length ||
+              !isTransientFailure(e)) {
+            rethrow;
+          }
+          await Future.delayed(retryWaits[attempt]);
+          if (cancel.isCancelled) rethrow;
+        }
+      }
 
       final bytes = response.data as Uint8List;
       final returnedSeed =
@@ -110,6 +134,18 @@ class GenerateService {
   }
 
   int _newSeed() => Random().nextInt(2147483647);
+
+  /// Waits before each retry of a transient failure (see [isTransientFailure]).
+  static const retryWaits = [Duration(seconds: 2), Duration(seconds: 5)];
+
+  /// Fast failures where the server never generated anything: connection
+  /// refused/reset, 502 from nginx (app restarting), Cloudflare 520-523
+  /// (origin unreachable).
+  static bool isTransientFailure(DioException e) {
+    if (e.type == DioExceptionType.connectionError) return true;
+    final status = e.response?.statusCode;
+    return status == 502 || (status != null && status >= 520 && status <= 523);
+  }
 
   GenerateError _mapError(DioException e) {
     if (e.type == DioExceptionType.connectionTimeout ||

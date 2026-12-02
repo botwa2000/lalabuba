@@ -87,6 +87,7 @@ const contactHandler   = require("./api/contact.js");
 const trackHandler     = require("./api/t.js");
 const feedbackHandler  = require("./api/feedback.js");
 const healthDeepHandler = require("./api/health-deep.js");
+const loadGuard = require("./lib/load-guard");
 
 function sendJson(res, statusCode, payload) {
   res.writeHead(statusCode, { "Content-Type": "application/json; charset=utf-8" });
@@ -1588,6 +1589,10 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, { status: "ok" });
   }
 
+  // Load shedding (lib/load-guard.js): while the event loop is stalled, crawler
+  // page GETs get a fast 503 + Retry-After so drawings and /api/health still answer.
+  if (loadGuard.shouldShed(req)) return loadGuard.sendShed(res);
+
   // Sitemap: built from the live picture library (lib/sitemap.js).
   if (p === "/sitemap.xml" && (req.method === "GET" || req.method === "HEAD")) {
     res.writeHead(200, { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" });
@@ -2291,6 +2296,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 (async () => {
+  loadGuard.start();
   await db.runMigrations();
   gallery.backfillSlugs();
   db.cleanupExpiredArtworks().catch(err => console.error("[cleanup]", err.message));

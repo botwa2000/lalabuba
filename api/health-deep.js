@@ -113,7 +113,7 @@ module.exports = async (req, res) => {
   try {
     const result = await runHealthCheck(force);
     const httpStatus = result.status === "ok" ? 200 : result.status === "degraded" ? 207 : 503;
-    res.status(httpStatus).json(result);
+    res.status(httpStatus).json({ ...result, eventLoop: require("../lib/load-guard").stats() });
   } catch (err) {
     res.status(500).json({ status: "error", error: err.message });
   }

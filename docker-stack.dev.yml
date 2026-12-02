@@ -44,10 +44,14 @@ services:
       restart_policy:
         condition: any
     healthcheck:
+      # Generous on purpose: a BUSY server (crawler burst) must not be killed —
+      # with one replica a kill is a full outage (502 "busy" for every drawing,
+      # 2026-11-30). A truly wedged one still goes after ~5 min. lib/load-guard.js
+      # sheds crawler pages long before this trips.
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
       interval: 30s
-      timeout: 5s
-      retries: 3
+      timeout: 10s
+      retries: 5
       start_period: 15s
 
 secrets:
