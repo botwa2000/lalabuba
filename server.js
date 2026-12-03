@@ -51,6 +51,8 @@ const seasonalTopics = require("./lib/seasonal-topics");
 const titleOverrides = require("./lib/title-overrides");
 const challengePreview = require("./lib/challenge-preview");
 const imageNames = require("./lib/image-names");
+const leadPicture = require("./lib/lead-picture");
+const seoClusters = require("./lib/seo-clusters");
 const printables = require("./lib/printables");
 
 // Translations for gallery section injected into DE static pages
@@ -255,12 +257,18 @@ function gallerySection(topicImages, meta, t, pageCtx = {}) {
   const q    = encodeURIComponent(name.toLowerCase());
   const title    = t?.readyMadeTitle ? t.readyMadeTitle(name) : `Ready-Made ${name} Coloring Pages`;
   const subtitle = t?.readyMadeSub  ? t.readyMadeSub(name, q) : `Pick one to color instantly — or <a href="/?s=1&q=${q}&d=easy">generate a fresh one</a>.`;
-  let html = `<section class="lp-section gallery-section">
+  // Topic pages open with one large lead picture named after the searched phrase
+  // (lib/lead-picture.js); it is not repeated in the grid.
+  const leadBlock = (pageCtx.lang && pageCtx.topic)
+    ? leadPicture.sectionHtml(pageCtx.lang, pageCtx.topic, topicImages, { basePath: pageCtx.basePath, colorHref: landing.colorHref, esc: landing.esc, pictureSize: imageNames.pictureSize })
+    : { html: "", lead: null };
+  const leadSlug = leadBlock.lead?.entry.slug;
+  let html = `${leadBlock.html}<section class="lp-section gallery-section">
     <h2 class="section-heading">${title}</h2>
     <p class="section-sub">${subtitle}</p>`;
-  let n = 0;
+  let n = leadBlock.html ? 1 : 0;
   for (const diff of ["easy", "medium", "hard"]) {
-    const imgs = topicImages[diff] || [];
+    const imgs = (topicImages[diff] || []).filter(e => !leadSlug || e.slug !== leadSlug);
     if (!imgs.length) continue;
     html += `<h3 class="gallery-diff-heading">${diffLabel[diff]}</h3>
     <div class="gallery-grid">${imgs.map(e => {
@@ -297,6 +305,10 @@ function ogSizeTags(url) {
 
 function withTopicImageMeta(html, lang, topic, topicImages) {
   const all = ["easy", "medium", "hard"].flatMap(d => (topicImages[d] || []).map(e => ({ e, d })));
+  // The lead picture (lib/lead-picture.js) is the page's og:image and first ImageObject.
+  const leadSlug = leadPicture.lead(lang, topic, topicImages)?.entry.slug;
+  const li = leadSlug ? all.findIndex(x => x.e.slug === leadSlug) : -1;
+  if (li > 0) all.unshift(...all.splice(li, 1));
   const base = topicPageUrl(lang, topic);
   if (!all.length || !base) return html;
   const items = all.slice(0, 9).map(({ e }) => {
@@ -598,6 +610,10 @@ function serveIndividualImagePage(res, lang, topic, imageSlug) {
 
   const basePath  = topicPath;
   const canonical = `https://lalabuba.com${basePath}${imageSlug}/`;
+  // Competing pages: link to the page that should rank for the term, with the exact term (lib/seo-clusters.js).
+  const clusterLinks = seoClusters.linksFor(`${basePath}${imageSlug}/`);
+  const clusterLinksHtml = clusterLinks.length ? `
+    <p class="lp-image-desc lp-cluster-links">${clusterLinks.map(l => `<a href="${l.href}">${landing.esc(l.term.charAt(0).toUpperCase() + l.term.slice(1))}</a> →`).join(" · ")}</p>` : "";
   const colorHref = `/?s=1&img=${encodeURIComponent(entry.url)}&q=${encodeURIComponent(subject)}&d=${difficulty}`;
   const printHref = `${basePath}${imageSlug}/print`;
   const dlHref    = `${basePath}${imageSlug}/print?download=1`;
@@ -686,7 +702,7 @@ ${buildNav({ lang: htmlLang, breadcrumbs: [
       <span class="lp-diff-badge lp-diff-${difficulty}">${diffLabel}</span>
       <a href="${topicPath}" class="lp-topic-link">${topicName}</a>
     </div>
-    <p class="lp-image-desc">${desc}</p>
+    <p class="lp-image-desc">${desc}</p>${clusterLinksHtml}
     <a href="/?s=1&q=${encodeURIComponent(topicDisplayName("en", topic))}&d=${difficulty}" class="lp-generate-link" rel="nofollow">✨ ${moreLabel} →</a>
   </div>
   ${relatedHtml}
