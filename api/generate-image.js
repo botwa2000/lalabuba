@@ -11,6 +11,8 @@ const moderation = require("../lib/moderation");
 const db = require("../lib/db");
 const { buildPrompt, generateImage } = require("../lib/image-providers");
 const { translateToEnglish } = require("../lib/translate");
+const genSession = require("../lib/gen-session");
+const pictureMatch = require("../lib/picture-match");
 
 const HF_TOKEN = process.env.HF_TOKEN;
 const HF_MODEL = process.env.HF_MODEL || "black-forest-labs/FLUX.1-schnell";
@@ -105,7 +107,7 @@ async function authenticate(req, body, ip, sec) {
   if (req.headers.origin) {
     const ok = await verifyTurnstile(body.turnstileToken, ip);
     authStats.record(ok ? "web_turnstile_ok" : "web_turnstile_fail");
-    return ok ? { ok: true } : { ok: false, status: 403, error: "Bot check failed — please try again." };
+    return ok ? { ok: true, kind: "web" } : { ok: false, status: 403, error: "Bot check failed — please try again." };
   }
 
   const token = req.headers["x-firebase-appcheck"];
@@ -114,20 +116,20 @@ async function authenticate(req, body, ip, sec) {
     authStats.record(enforce ? "native_unattested_blocked" : "native_unattested_allowed");
     return enforce
       ? { ok: false, status: 403, error: "Please update Lalabuba to the latest version to keep drawing." }
-      : { ok: true };
+      : { ok: true, kind: "unverified" };
   }
 
   const result = await verifyAppCheckToken(String(token), sec.appCheck);
   if (result.ok) {
     authStats.record("native_attested");
-    return { ok: true, appId: result.appId };
+    return { ok: true, kind: "app", appId: result.appId };
   }
   if (result.reason === "unavailable") {
     // Google's keys could not be loaded at all — not the caller's fault.
     authStats.record("native_attest_unavailable");
     return enforce
       ? { ok: false, status: 503, error: "Security check is temporarily unavailable — please try again in a moment." }
-      : { ok: true };
+      : { ok: true, kind: "unverified" };
   }
   authStats.record("native_attest_invalid");
   console.warn(`[app-check] rejected token reason=${result.reason} ip=${ip}`);
@@ -137,6 +139,45 @@ async function authenticate(req, body, ip, sec) {
 const UNSAFE_MESSAGE = "Please choose a fun topic for kids — animals, vehicles, fantasy creatures, food…";
 const UNAVAILABLE_MESSAGE = "Our safety helper is taking a nap — please try again in a moment! 🎨";
 const STRUCK_OUT_MESSAGE = "Let's take a little break — please try again later with a fun topic for kids!";
+const RATE_LIMITED_MESSAGE = "You've drawn lots of pictures! New drawings are back soon — color a ready-made one meanwhile.";
+const REROLL_CAP_MESSAGE = "Still not the one? Try different words — or color one of these.";
+
+// ─── G7 limits (2026-12-03) ───────────────────────────────────────────────────
+// Every request:            perIpCeiling per network (school / family WiFi) — before auth
+// Verified callers:         perSessionLimit per web Turnstile session (lib/gen-session.js)
+//                           or per attested app install (App Check + X-Device-ID)
+// Unverified (native, no App Check token while enforce is off): perIpLimit per network
+// Denied requests are refunded, so tapping again does not extend the wait.
+function callerKey(req, auth) {
+  if (auth.kind === "web") {
+    const sid = genSession.verify(req.headers["x-gen-session"]);
+    if (sid) return { who: `web:${sid}`, ticket: req.headers["x-gen-session"] };
+    const s = genSession.issue();
+    return { who: `web:${s.id}`, ticket: s.ticket };
+  }
+  if (auth.kind === "app") {
+    const dev = String(req.headers["x-device-id"] || "");
+    if (/^[A-Za-z0-9_-]{8,64}$/.test(dev)) return { who: `app:${dev}` };
+  }
+  return { who: null };
+}
+
+const langOf = (body) => (typeof body?.lang === "string" && /^[a-z]{2}$/.test(body.lang) ? body.lang : "en");
+const subjectKey = (s) => pictureMatch._fold(s).slice(0, 120);
+
+// Once per UTC day when the day's generations reach budgetAlertPct of the cap.
+async function maybeBudgetAlert(count, g) {
+  const at = Math.ceil(g.dailyBudget * g.budgetAlertPct / 100);
+  if (count < at) return;
+  const n = await rateLimit.add("alert:budget", "daily", 86_400_000, { fixed: true });
+  if (n !== 1) return;
+  const text = `Lalabuba has made ${Math.round(count)} of its ${g.dailyBudget} drawings for today (UTC), ${g.budgetAlertPct} % of the daily cap.\n\n` +
+    `At ${g.dailyBudget} every drawing request is refused with "Lalabuba is very busy today" until midnight UTC.\n` +
+    `Check /admin/stats (real traffic or a bot?). To raise the cap: POST /api/admin/security {"generate":{"dailyBudget":N}}.`;
+  console.warn(`[generate] daily budget ${g.budgetAlertPct}% reached (${Math.round(count)}/${g.dailyBudget}) — alert sent`);
+  try { await require("../lib/email").sendAdminAlert(`Lalabuba: ${g.budgetAlertPct}% of today's drawing budget used`, text); }
+  catch (e) { console.error("[generate] budget alert failed:", e.message); }
+}
 
 const ALLOWED_ORIGINS = [
   "https://lalabuba.com",
@@ -150,7 +191,7 @@ module.exports = async (req, res) => {
   if (ALLOWED_ORIGINS.includes(origin)) {
     res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
-    res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-Device-ID, X-Platform, X-App-Version");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-Device-ID, X-Platform, X-App-Version, X-Gen-Session");
   }
 
   if (req.method === "OPTIONS") {
@@ -165,13 +206,22 @@ module.exports = async (req, res) => {
 
   const ip  = clientIp(req);
   const sec = await getSecurityConfig();
-  const perIp = await rateLimit.consume("generate:ip", ip, sec.generate.perIpLimit, sec.generate.perIpWindowMs);
-  if (perIp.limited) {
+  const g   = sec.generate;
+  // Paused, not a dead end: minutes to wait + ready-made pictures that fit the words.
+  const tooMany = (retryAfterMs, scope) => {
+    const b = req.body || {};
+    const retryAfterSec = Math.max(60, Math.ceil((retryAfterMs || g.perIpWindowMs) / 1000));
     authStats.record("rate_limited");
     usage.recordGeneration(req, { outcome: "rate_limited" });
-    res.status(429).json({ error: "Too many requests — please wait a while before trying again." });
-    return;
-  }
+    console.warn(`[generate] rate_limited scope=${scope} retryAfter=${retryAfterSec}s`);
+    res.setHeader("Retry-After", String(retryAfterSec));
+    let pictures = [];
+    try { pictures = pictureMatch.match(sanitizeSubject(b.subject) || "", langOf(b), 3, { difficulty: b.difficulty }); }
+    catch (e) { console.error("[generate] picture match failed:", e.message); }
+    res.status(429).json({ error: RATE_LIMITED_MESSAGE, code: "rate_limited", retryAfterSec, pictures });
+  };
+  const net = await rateLimit.consume("generate:net", ip, g.perIpCeiling, g.perIpWindowMs, { refundDenied: true });
+  if (net.limited) { tooMany(net.retryAfterMs, "network"); return; }
 
   // Filled in as the request progresses so every exit records one generation_log row.
   const log = { outcome: "fail" };
@@ -185,6 +235,19 @@ module.exports = async (req, res) => {
     if (!auth.ok) {
       usage.recordGeneration(req, { ...log, outcome: "blocked" });
       res.status(auth.status).json({ error: auth.error });
+      return;
+    }
+    const caller = callerKey(req, auth);
+    if (caller.ticket) {
+      res.setHeader("X-Gen-Session", caller.ticket);
+      res.setHeader("Access-Control-Expose-Headers", "X-Gen-Session");
+    }
+    const perCaller = caller.who
+      ? await rateLimit.consume("generate:who", caller.who, g.perSessionLimit, g.perIpWindowMs, { refundDenied: true })
+      : await rateLimit.consume("generate:ip", ip, g.perIpLimit, g.perIpWindowMs, { refundDenied: true });
+    if (perCaller.limited) {
+      await rateLimit.add("generate:net", ip, g.perIpWindowMs, { n: -1 }); // not drawn: give the network its slot back
+      tooMany(perCaller.retryAfterMs, caller.who ? caller.who.split(":")[0] : "unverified");
       return;
     }
     const subject    = sanitizeSubject(body.subject);
@@ -237,16 +300,34 @@ module.exports = async (req, res) => {
       return;
     }
 
+    // Reroll cap: the same words drawn 1 + rerollMax times this hour → offer
+    // matching ready-made pictures + "try different words" instead of drawing
+    // again. Only for clients that can show it (body.caps), so older app builds
+    // keep their behaviour.
+    const caps = Array.isArray(body.caps) ? body.caps : [];
+    const rerollKey = caller.who && caps.includes("reroll_cap") && subjectKey(subject) ? `${caller.who}|${subjectKey(subject)}` : null;
+    if (rerollKey && (await rateLimit.peek("generate:reroll", rerollKey, g.perIpWindowMs)) >= g.rerollMax + 1 - 1e-9) {
+      usage.recordGeneration(req, { ...log, outcome: "reroll_cap", latencyMs: Date.now() - t0 });
+      await rateLimit.add(caller.who ? "generate:who" : "generate:ip", caller.who || ip, g.perIpWindowMs, { n: -1 }); // nothing drawn
+      await rateLimit.add("generate:net", ip, g.perIpWindowMs, { n: -1 });
+      let pictures = [];
+      try { pictures = pictureMatch.match(subject, langOf(body), 3, { difficulty }); }
+      catch (e) { console.error("[generate] picture match failed:", e.message); }
+      res.status(409).json({ error: REROLL_CAP_MESSAGE, code: "reroll_cap", pictures });
+      return;
+    }
+
     // Global daily spend cap across every caller (hard UTC-day window). Counted
     // only for requests that passed auth + validation, i.e. real generations.
-    const budget = await rateLimit.consume("generate:budget", "global", sec.generate.dailyBudget, 86_400_000, { fixed: true });
+    const budget = await rateLimit.consume("generate:budget", "global", g.dailyBudget, 86_400_000, { fixed: true });
     if (budget.limited) {
       authStats.record("budget_exhausted");
       usage.recordGeneration(req, { ...log, outcome: "budget" });
-      console.error(`[generate] daily budget exhausted (${sec.generate.dailyBudget}) — refusing generation`);
+      console.error(`[generate] daily budget exhausted (${g.dailyBudget}) — refusing generation`);
       res.status(503).json({ error: "Lalabuba is very busy today — please try again tomorrow! 🎨" });
       return;
     }
+    maybeBudgetAlert(budget.count, g).catch((e) => console.error("[generate] budget alert:", e.message));
 
     const englishSubject = await translateToEnglish(subject);
     log.subjectEn = englishSubject;
@@ -292,7 +373,9 @@ module.exports = async (req, res) => {
       console.error("Local image save failed (non-fatal):", fileErr.message);
     }
 
+    if (rerollKey) rateLimit.add("generate:reroll", rerollKey, g.perIpWindowMs).catch(() => {});
     const exposedHeaders = ["X-Image-Seed"];
+    if (caller.ticket) exposedHeaders.push("X-Gen-Session");
     res.setHeader("Content-Type", generated.contentType);
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("X-Image-Seed", String(seed));
@@ -327,3 +410,5 @@ module.exports = async (req, res) => {
 
 // Exposed for scripts/test-request-security.js only.
 module.exports._authenticate = authenticate;
+module.exports._callerKey = callerKey;
+module.exports._maybeBudgetAlert = maybeBudgetAlert;

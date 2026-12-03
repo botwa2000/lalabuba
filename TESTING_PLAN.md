@@ -321,7 +321,9 @@ For quadrant definitions see `docs/screen-quadrants.md`.
 - [ ] Demo provider: returns SVG butterfly instantly (local test only)
 - [ ] Server returns correct Content-Type (`image/png` or `image/jpeg`)
 - [ ] Turnstile token validated server-side (401 on fake token in browser)
-- [ ] Rate-limiting: > 5 req/min returns 429
+- [ ] 🔴 G7 limits (2026-12-03) — `node scripts/test-g7-limits.js`: 30/h per web Turnstile session (in-memory `X-Gen-Session` ticket) or attested app install; 60/h per network; unverified native 15/h per network; denied requests refunded; 429 `rate_limited` carries `retryAfterSec` + 3 ready-made pictures; 5th drawing of the same words in 1 h → 409 `reroll_cap` + 3 matching pictures (only for clients sending `caps:["reroll_cap"]`); one email at 70 % of the daily budget
+- [ ] G7 web UI: 429/409 → canvas overlay shows the minutes message (12 languages) + 3 picture cards; tapping a card opens it on the canvas with no generation (stub the API in Playwright, never burn provider quota)
+- [ ] G7 app (≥ 1.0.30): same overlay with picture thumbnails; tap opens the picture; older builds unchanged
 - [ ] Cloudflare 8007 (NSFW false positive) retried on its own budget; 4006 (daily allocation) skips tier until 00:00 UTC — `node scripts/test-cloudflare-retry.js`
 - [ ] 🔴 Content reports: `POST /api/community/report-content` (401 without X-Device-ID, 400 bad reason); `/api/admin/content-reports` lists/serves evidence/blocks subject; blocked subject → 400 on `/api/generate-image` — `node scripts/test-content-reports.js`
 

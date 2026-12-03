@@ -695,6 +695,67 @@ document.addEventListener('lalabuba:refused', () => {
   overlay.append(hint, row);
 });
 
+// ─── Ready-made pictures when drawing is paused / re-drawn too often (G7) ─────
+// generate.js dispatches 'lalabuba:picks' with up to three reviewed library
+// pictures that fit the child's words. One tap opens one on the canvas — no
+// generation, so it works while new drawings are paused.
+document.addEventListener('lalabuba:picks', (ev) => {
+  const { kind, pictures } = ev.detail || {};
+  const overlay = document.getElementById('canvas-error-overlay');
+  if (!overlay || !pictures?.length) return;
+  if (kind === 'reroll_cap') {
+    // "Try different words": put the cursor in the search box, words kept to edit.
+    subjectInput.focus({ preventScroll: true });
+    subjectInput.select?.();
+  }
+  const hint = document.createElement('p');
+  hint.className = 'canvas-error-try';
+  hint.textContent = kind === 'rate_limited' ? t('readyPicksTry') : t('unsafeTry');
+  const row = document.createElement('div');
+  row.className = 'canvas-error-pics';
+  for (const pic of pictures) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'canvas-error-pic';
+    const img = document.createElement('img');
+    img.src = pic.url;
+    img.alt = pic.label || pic.subject || '';
+    img.width = 96; img.height = 96;
+    img.loading = 'eager';
+    const cap = document.createElement('span');
+    cap.textContent = pic.label || pic.subject || '';
+    b.append(img, cap);
+    b.addEventListener('click', () => openReadyPicture(pic, kind));
+    row.appendChild(b);
+  }
+  overlay.classList.add('canvas-error-overlay--ideas');
+  overlay.append(hint, row);
+});
+
+async function openReadyPicture(pic, kind) {
+  const label = pic.label || pic.subject || '';
+  subjectInput.value = label;
+  state.lastSubject = pic.subject || label;
+  state.lastSource = kind;
+  showLoading();
+  try {
+    await renderGeneratedImage(pic.url);
+    state.lastImageUrl = pic.url;
+    state.undoStack = [];
+    const undoBtn = document.getElementById('undo-button');
+    if (undoBtn) undoBtn.disabled = true;
+    track('picture_opened', { source: kind, difficulty: pic.difficulty });
+    setStatus(t('done'));
+    const coloringHint = document.getElementById('coloring-hint');
+    if (coloringHint) coloringHint.hidden = false;
+    document.getElementById('regen-button').disabled = false;
+  } catch {
+    setStatus(t('genFailed'), true);
+  } finally {
+    hideLoading();
+  }
+}
+
 // ─── Show numbers checkbox ───────────────────────────────────────────────────
 showNumbersInput.addEventListener("change", () => {
   if (showNumbersInput.checked) {

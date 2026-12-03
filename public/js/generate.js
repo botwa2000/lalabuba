@@ -155,6 +155,11 @@ export async function generatePage(subject, seedOverride = null, isPreDefined = 
     showCanvasError(msg); // visible in the canvas area even when the panel/status bar is closed (mobile)
     // A refused subject must not be a dead end: main.js adds safe one-tap ideas.
     if (err.code === 'unsafe') document.dispatchEvent(new CustomEvent('lalabuba:refused'));
+    // Paused (rate_limited) or the same words re-drawn too often (reroll_cap):
+    // main.js shows ready-made pictures that fit, one tap to colour (G7).
+    if ((err.code === 'rate_limited' || err.code === 'reroll_cap') && err.pictures?.length) {
+      document.dispatchEvent(new CustomEvent('lalabuba:picks', { detail: { kind: err.code, pictures: err.pictures, subject } }));
+    }
   } finally {
     hideLoading();
   }
@@ -171,6 +176,11 @@ function consentedInstallId() {
 }
 
 const isNative = () => document.documentElement.classList.contains('is-native');
+
+// Drawing-session ticket from the server (lib/gen-session.js): the per-session
+// limit counts against it. Kept in memory only — never stored — so a reload
+// starts a new session.
+let genSessionTicket = null;
 
 // Turnstile tokens are single-use, so every generation takes its own: wait for
 // one, then clear it and restart the silent challenge for the next request.
@@ -244,7 +254,7 @@ export async function requestGeneratedImage(subject, difficulty = "medium", seed
         return await fetch(`${apiBase}/api/generate-image`, {
           method: "POST",
           signal: controller.signal,
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...(genSessionTicket ? { "X-Gen-Session": genSessionTicket } : {}) },
           body: JSON.stringify({
             subject,
             difficulty,
@@ -258,6 +268,8 @@ export async function requestGeneratedImage(subject, difficulty = "medium", seed
             source,
             lang: (document.documentElement.lang || '').slice(0, 2) || undefined,
             installId: consentedInstallId() || undefined,
+            // This client shows ready-made pictures when the same words were re-drawn too often.
+            caps: ['reroll_cap'],
           }),
         });
       } catch (err) {
@@ -292,16 +304,23 @@ export async function requestGeneratedImage(subject, difficulty = "medium", seed
       response = await post(await takeTurnstileToken());
     }
 
+    const ticket = response.headers.get('X-Gen-Session');
+    if (ticket) genSessionTicket = ticket;
+
     if (!response.ok) {
       let message = `Image request failed (${response.status}).`;
-      let code = null;
+      let code = null, payload = null;
       try {
-        const payload = await response.json();
+        payload = await response.json();
         if (payload?.error) message = payload.error;
         if (typeof payload?.code === 'string') code = payload.code;
       } catch { /* keep generic message */ }
-      const err = new Error(code === 'unsafe' ? t('unsafeMsg') : message);
+      if (code === 'unsafe') message = t('unsafeMsg');
+      else if (code === 'rate_limited') message = t('rateLimitedMsg', Math.max(1, Math.ceil((Number(payload?.retryAfterSec) || 3600) / 60)));
+      else if (code === 'reroll_cap') message = t('rerollCapMsg');
+      const err = new Error(message);
       err.code = code;
+      err.pictures = Array.isArray(payload?.pictures) ? payload.pictures.filter((p) => typeof p?.url === 'string' && p.url.startsWith('/img/g/')).slice(0, 3) : [];
       throw err;
     }
 
