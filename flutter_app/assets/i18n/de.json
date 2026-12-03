@@ -532,5 +532,8 @@
   "nudge50": "Halb geschafft! Fast fertig 💪",
   "nudge75": "Fast fertig! Deine Belohnung 🎁",
   "autofillBtn": "✨ Rest ausmalen",
-  "shareSendBtn": "📤 An Freunde senden"
+  "shareSendBtn": "📤 An Freunde senden",
+  "rateLimitedMsg": "Du hast ganz viele Bilder gemalt! In {min} Min. kannst du wieder neue zeichnen lassen.",
+  "rerollCapMsg": "Noch nicht das Richtige? Probier andere Wörter – oder mal eins von diesen aus:",
+  "readyPicksTry": "Mal solange ein fertiges Bild aus:"
 }

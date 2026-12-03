@@ -34,7 +34,40 @@ class GenerationRequest {
         'seed': seed,
         if (source != null) 'source': source,
         if (lang != null) 'lang': lang,
+        // This build shows ready-made pictures when the same words were
+        // re-drawn too often (server G7 reroll cap).
+        'caps': const ['reroll_cap'],
       };
+}
+
+/// A reviewed library picture the server offers when drawing is paused
+/// (rate_limited) or the same words were re-drawn too often (reroll_cap).
+class ReadyPicture {
+  final String url;        // absolute https://lalabuba.com/img/g/...
+  final String label;      // in the child's language
+  final String subject;    // English subject
+  final String difficulty;
+
+  const ReadyPicture({required this.url, required this.label, required this.subject, required this.difficulty});
+
+  static List<ReadyPicture> listFrom(Object? raw, String baseUrl) {
+    if (raw is! List) return const [];
+    final out = <ReadyPicture>[];
+    for (final p in raw) {
+      if (p is! Map) continue;
+      final url = p['url'];
+      if (url is! String || !url.startsWith('/img/g/')) continue;
+      final subject = p['subject'] is String ? p['subject'] as String : '';
+      out.add(ReadyPicture(
+        url: '$baseUrl$url',
+        label: p['label'] is String ? p['label'] as String : subject,
+        subject: subject,
+        difficulty: const ['easy', 'medium', 'hard'].contains(p['difficulty']) ? p['difficulty'] as String : 'easy',
+      ));
+      if (out.length == 3) break;
+    }
+    return out;
+  }
 }
 
 class GenerationResult {

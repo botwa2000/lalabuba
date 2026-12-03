@@ -532,5 +532,8 @@
   "nudge50": "一半啦！快完成了 💪",
   "nudge75": "快完成了！给你的奖励 🎁",
   "autofillBtn": "✨ 自动涂完",
-  "shareSendBtn": "📤 发给朋友"
+  "shareSendBtn": "📤 发给朋友",
+  "rateLimitedMsg": "你已经画了好多画啦！{min} 分钟后可以再画新的。",
+  "rerollCapMsg": "还不是你想要的吗？换个说法试试——或者给这些图涂色：",
+  "readyPicksTry": "先给一张现成的图涂色吧："
 }

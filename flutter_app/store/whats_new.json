@@ -1,15 +1,15 @@
 {
   "_comment": "App Store 'What's New' text per language prefix, used by scripts/asc_submit_review.py for every App Store version localization. Update before each production release. 'en' is the fallback.",
-  "en": "Finish more pictures: a progress bar and little cheers keep you going, and from 75% \"Fill the rest\" completes the picture. Challenge a friend straight on WhatsApp.",
-  "de": "Mehr Bilder fertig malen: Ein Fortschrittsbalken und kleine Anfeuerungen helfen, und ab 75 % malt „Rest ausmalen“ das Bild fertig. Freunde direkt per WhatsApp herausfordern.",
-  "es": "Termina más dibujos: una barra de progreso y ánimos te acompañan, y desde el 75 % «Colorear el resto» completa el dibujo. Reta a un amigo directo por WhatsApp.",
-  "fr": "Finis plus de dessins : une barre de progression et des encouragements t'aident, et dès 75 % « Colorier le reste » termine le dessin. Défie un ami directement sur WhatsApp.",
-  "it": "Finisci più disegni: una barra dei progressi e qualche incoraggiamento ti aiutano, e dal 75% «Colora il resto» completa il disegno. Sfida un amico direttamente su WhatsApp.",
-  "nl": "Maak meer platen af: een voortgangsbalk en aanmoedigingen helpen, en vanaf 75% kleurt \"Kleur de rest\" de plaat af. Daag een vriend direct uit via WhatsApp.",
-  "pl": "Kończ więcej obrazków: pasek postępu i dopingi pomagają, a od 75% „Pokoloruj resztę” kończy obrazek. Rzuć wyzwanie przyjacielowi prosto na WhatsAppie.",
-  "pt": "Termine mais desenhos: uma barra de progresso e torcida ajudam, e a partir de 75% \"Pintar o resto\" completa o desenho. Desafie um amigo direto no WhatsApp.",
-  "ru": "Дорисовывай больше картинок: полоска прогресса и подбадривания помогают, а с 75 % «Раскрасить остальное» завершит рисунок. Вызов другу — прямо в WhatsApp.",
-  "tr": "Daha çok resim bitir: ilerleme çubuğu ve küçük tezahüratlar yardım eder, %75'ten sonra \"Kalanı boya\" resmi tamamlar. Arkadaşına doğrudan WhatsApp'tan meydan oku.",
-  "hi": "और तस्वीरें पूरी करो: प्रगति पट्टी और हौसला बढ़ाने वाले संदेश मदद करते हैं, और 75% के बाद \"बाकी रंग भरें\" तस्वीर पूरी कर देता है। दोस्त को सीधे WhatsApp पर चुनौती दो।",
-  "zh": "完成更多画作：进度条和加油提示陪着你，涂到 75% 后，“自动涂完”帮你完成整幅画。还能直接在 WhatsApp 上向朋友发起挑战。"
+  "en": "Drawn lots of pictures? Keep coloring: Lalabuba now shows ready-made pictures that match your idea and tells you when new drawings are back. Drawing also recovers by itself from short connection hiccups.",
+  "de": "Ganz viele Bilder gemalt? Einfach weiter ausmalen: Lalabuba zeigt jetzt fertige Bilder passend zu deiner Idee und sagt dir, wann es wieder neue gibt. Kurze Verbindungsaussetzer überbrückt die App selbst.",
+  "es": "¿Has hecho muchos dibujos? Sigue coloreando: Lalabuba ahora muestra dibujos ya listos que encajan con tu idea y te dice cuándo vuelve a haber nuevos. Además, se recupera sola de cortes breves de conexión.",
+  "fr": "Beaucoup de dessins faits ? Continue à colorier : Lalabuba propose maintenant des dessins tout prêts qui vont avec ton idée et te dit quand les nouveaux reviennent. Les petites coupures de connexion sont gérées toutes seules.",
+  "it": "Hai fatto tanti disegni? Continua a colorare: ora Lalabuba mostra disegni già pronti adatti alla tua idea e ti dice quando tornano quelli nuovi. Le brevi interruzioni di connessione vengono superate da sole.",
+  "nl": "Heel veel tekeningen gemaakt? Kleur gewoon verder: Lalabuba laat nu kant-en-klare kleurplaten zien die bij je idee passen en zegt wanneer er weer nieuwe zijn. Korte verbindingsproblemen lost de app zelf op.",
+  "pl": "Powstało mnóstwo obrazków? Koloruj dalej: Lalabuba pokazuje teraz gotowe obrazki pasujące do pomysłu i mówi, kiedy znów będą nowe. Krótkie przerwy w połączeniu aplikacja pokonuje sama.",
+  "pt": "Fez muitos desenhos? Continue pintando: agora a Lalabuba mostra desenhos prontos que combinam com sua ideia e avisa quando os novos voltam. Pequenas falhas de conexão são resolvidas sozinhas.",
+  "ru": "Нарисовано много картинок? Продолжай раскрашивать: Lalabuba теперь показывает готовые картинки по твоей идее и говорит, когда снова можно рисовать новые. Короткие сбои связи приложение переживает само.",
+  "tr": "Çok resim mi çizdin? Boyamaya devam et: Lalabuba artık fikrine uyan hazır resimler gösteriyor ve yeni çizimlerin ne zaman geleceğini söylüyor. Kısa bağlantı kesintilerini uygulama kendisi atlatıyor.",
+  "hi": "बहुत सारी तस्वीरें बना लीं? रंग भरते रहो: Lalabuba अब तुम्हारे आइडिया से मेल खाती तैयार तस्वीरें दिखाता है और बताता है कि नई तस्वीरें कब फिर बनेंगी। छोटी कनेक्शन रुकावटें ऐप खुद संभाल लेता है।",
+  "zh": "画了好多画？继续涂色吧：Lalabuba 现在会展示与你的想法相配的现成图画，并告诉你什么时候可以再画新的。短暂的网络中断也能自动恢复。"
 }

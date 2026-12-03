@@ -532,5 +532,8 @@
   "nudge50": "Yarısı bitti! Az kaldı 💪",
   "nudge75": "Az kaldı! Ödülün 🎁",
   "autofillBtn": "✨ Kalanı boya",
-  "shareSendBtn": "📤 Arkadaşına gönder"
+  "shareSendBtn": "📤 Arkadaşına gönder",
+  "rateLimitedMsg": "Çok fazla resim çizdin! {min} dk sonra yeni çizimler gelecek.",
+  "rerollCapMsg": "Hâlâ istediğin gibi değil mi? Başka kelimeler dene — ya da bunlardan birini boya:",
+  "readyPicksTry": "Bu arada hazır bir resmi boya:"
 }

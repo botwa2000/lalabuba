@@ -532,5 +532,8 @@
   "nudge50": "Metade! Quase lá 💪",
   "nudge75": "Quase! Seu prêmio 🎁",
   "autofillBtn": "✨ Pintar o resto",
-  "shareSendBtn": "📤 Enviar para um amigo"
+  "shareSendBtn": "📤 Enviar para um amigo",
+  "rateLimitedMsg": "Você fez muitos desenhos! Novos desenhos em {min} min.",
+  "rerollCapMsg": "Ainda não é esse? Tente outras palavras — ou pinte um destes:",
+  "readyPicksTry": "Enquanto isso, pinte um desenho pronto:"
 }

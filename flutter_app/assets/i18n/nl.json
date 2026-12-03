@@ -532,5 +532,8 @@
   "nudge50": "Halverwege! Bijna klaar 💪",
   "nudge75": "Bijna klaar! Je beloning 🎁",
   "autofillBtn": "✨ Kleur de rest",
-  "shareSendBtn": "📤 Stuur naar een vriend"
+  "shareSendBtn": "📤 Stuur naar een vriend",
+  "rateLimitedMsg": "Je hebt heel veel tekeningen gemaakt! Over {min} min kun je weer nieuwe laten tekenen.",
+  "rerollCapMsg": "Nog niet de goede? Probeer andere woorden — of kleur een van deze:",
+  "readyPicksTry": "Kleur intussen een kant-en-klare kleurplaat:"
 }

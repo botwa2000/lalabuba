@@ -27,6 +27,7 @@ import '../../core/l10n/l10n_service.dart';
 import '../../core/di/providers.dart';
 import '../../services/account_service.dart';
 import '../../features/generate/generate_service.dart';
+import '../../features/generate/generate_models.dart' show ReadyPicture;
 import '../../features/gallery/gallery_screen.dart';
 import '../../features/community/community_service.dart';
 import '../../features/community/widgets/nickname_picker.dart';
@@ -92,6 +93,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   bool _isGenerating = false;
   bool _isPreloading = false;
   String? _errorMsg;
+  // G7: ready-made pictures offered with rateLimitedMsg / rerollCapMsg.
+  List<ReadyPicture> _readyPics = const [];
+  int? _waitMin;
   bool _hintVisible = true;
   // One-shot guard so the completion celebration fires once per finished image.
   bool _celebrationShown = false;
@@ -199,12 +203,15 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   // Render an image from the Explore screen without an API generation call.
   // Accepts pre-fetched bytes (fast path) or fetches from preloadedUrl using
   // Flutter's own HttpClient — same TLS/redirect stack as Image.network.
-  Future<void> _renderPreloaded() async {
-    debugPrint('LALABUBA_PATH: _renderPreloaded called (source=${widget.args.source})');
-    Uint8List? bytes = widget.args.preloadedBytes;
+  /// [url]/[diff]/[source] override the route args — used when a ready-made
+  /// picture is opened from the paused / reroll-cap screen (G7).
+  Future<void> _renderPreloaded({String? url, String? diff, String? source}) async {
+    debugPrint('LALABUBA_PATH: _renderPreloaded called (source=${source ?? widget.args.source})');
+    final srcUrl = url ?? widget.args.preloadedUrl;
+    Uint8List? bytes = url != null ? null : widget.args.preloadedBytes;
 
     if (bytes == null) {
-      final url = widget.args.preloadedUrl;
+      final url = srcUrl;
       if (url == null) return;
       setState(() { _isPreloading = true; _errorMsg = null; });
       try {
@@ -242,7 +249,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       if (mounted) setState(() { _isPreloading = false; _errorMsg = 'generationError'; });
       return;
     }
-    _imageUrl = widget.args.preloadedUrl;
+    _imageUrl = srcUrl;
     _imageBytes = bytes;
 
     // Bytes ready — clear the fetch spinner immediately so the image appears as
@@ -254,7 +261,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     _sparkleAt = null;
     _resetFinishHelpers();
     final settings = ref.read(settingsProvider).value;
-    final difficulty = widget.args.preloadedDifficulty;
+    final difficulty = diff ?? widget.args.preloadedDifficulty;
     _difficulty = difficulty;
     final colorCount = settings?.colorCount ?? 12;
     final paletteColors = _getPaletteColors(settings?.palette ?? 'classic', colorCount);
@@ -273,7 +280,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
         'source': 'explore',
         'preloaded': true,
       });
-      AnalyticsService.track('picture_opened', {'source': 'library', 'difficulty': difficulty});
+      AnalyticsService.track('picture_opened', {'source': source ?? 'library', 'difficulty': difficulty});
       if (mounted) setState(() { _hintVisible = true; });
     } catch (e) {
       debugPrint('LALABUBA_PATH: _renderPreloaded load failed: $e');
@@ -398,6 +405,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
         final refused = e is GenerateError && e.key == 'contentSafetyError';
         setState(() {
           _errorMsg = e is GenerateError ? e.key : 'generationError';
+          _readyPics = e is GenerateError ? e.pictures : const [];
+          _waitMin = e is GenerateError ? e.retryAfterMin : null;
           // Never show the refused words again: title bar, share/print names
           // and 🎲 (disabled while empty) all read these. The original words
           // are kept server-side for /admin/stats → Safety only.
@@ -2188,10 +2197,66 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     _generate();
   }
 
+  void _openReadyPicture(ReadyPicture p) {
+    final kind = _errorMsg == 'rateLimitedMsg' ? 'rate_limited' : 'reroll_cap';
+    setState(() {
+      _subject = p.subject;
+      _displayLabel = p.label;
+      _errorMsg = null;
+      _readyPics = const [];
+      _celebrationShown = false;
+      _firstFillDone = false;
+      _sparkleAt = null;
+    });
+    _renderPreloaded(url: p.url, diff: p.difficulty, source: kind);
+  }
+
+  Widget _readyPicturesRow(ColorScheme cs) => Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 10,
+        runSpacing: 10,
+        children: [
+          for (final p in _readyPics)
+            InkWell(
+              key: ValueKey('ready-pic-${p.url}'),
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => _openReadyPicture(p),
+              child: Container(
+                width: 104,
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: cs.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFF7C4DFF), width: 2),
+                ),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      color: Colors.white,
+                      width: 88,
+                      height: 88,
+                      child: Image.network(p.url, fit: BoxFit.contain,
+                          errorBuilder: (_, __, ___) => const Center(child: Text('🎨', style: TextStyle(fontSize: 32)))),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(p.label,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.fredoka(fontSize: 13, fontWeight: FontWeight.w600)),
+                ]),
+              ),
+            ),
+        ],
+      );
+
   Widget _buildError(BuildContext context, L10n l10n) {
     final cs = Theme.of(context).colorScheme;
     final refused = _errorMsg == 'contentSafetyError';
     final ideas = refused ? _refusalIdeas() : const <SubjectCard>[];
+    final picks = (_errorMsg == 'rateLimitedMsg' || _errorMsg == 'rerollCapMsg') ? _readyPics : const <ReadyPicture>[];
     final locale = l10n.locale;
     return Container(
       color: cs.surface,
@@ -2204,10 +2269,20 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
               const Text('😔', style: TextStyle(fontSize: 48)),
               const SizedBox(height: 16),
               Text(
-                l10n.t(_errorMsg ?? 'generationError'),
+                l10n.t(_errorMsg ?? 'generationError', {'min': '${_waitMin ?? 60}'}),
                 textAlign: TextAlign.center,
                 style: GoogleFonts.nunito(fontSize: 15),
               ),
+              if (picks.isNotEmpty) ...[
+                if (_errorMsg == 'rateLimitedMsg') ...[
+                  const SizedBox(height: 18),
+                  Text(l10n.t('readyPicksTry'),
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.nunito(fontSize: 14, fontWeight: FontWeight.w700)),
+                ],
+                const SizedBox(height: 12),
+                _readyPicturesRow(cs),
+              ],
               if (ideas.isNotEmpty) ...[
                 const SizedBox(height: 18),
                 Text(l10n.t('unsafeTry'),
@@ -2231,7 +2306,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                 ),
               ],
               const SizedBox(height: 24),
-              if (!refused || ideas.isEmpty) ElevatedButton(
+              if ((!refused || ideas.isEmpty) && picks.isEmpty) ElevatedButton(
                 onPressed: () {
                   if (widget.args.preloadedUrl != null || widget.args.preloadedBytes != null) {
                     _renderPreloaded();

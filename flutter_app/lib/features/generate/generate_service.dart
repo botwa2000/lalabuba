@@ -1,4 +1,5 @@
 ﻿import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
@@ -156,6 +157,21 @@ class GenerateService {
       return const GenerateError('networkError');
     }
     final status = e.response?.statusCode;
+    // G7: paused / re-drawn too often → minutes to wait + ready-made pictures.
+    if (status == 429 || status == 409) {
+      final body = _jsonBody(e.response?.data);
+      final code = body?['code'];
+      if (code == 'rate_limited' || code == 'reroll_cap') {
+        final baseUrl = _dio.options.baseUrl.replaceFirst(RegExp(r'/$'), '');
+        final secs = (body?['retryAfterSec'] as num?)?.toInt();
+        return GenerateError.withPictures(
+          code == 'rate_limited' ? 'rateLimitedMsg' : 'rerollCapMsg',
+          status,
+          retryAfterMin: secs == null ? null : ((secs + 59) ~/ 60).clamp(1, 24 * 60),
+          pictures: ReadyPicture.listFrom(body?['pictures'], baseUrl),
+        );
+      }
+    }
     final key = switch (status) {
       400 => 'contentSafetyError',
       403 => 'generationBlockedError',
@@ -166,12 +182,29 @@ class GenerateService {
   }
 }
 
+Map<String, dynamic>? _jsonBody(Object? data) {
+  try {
+    final text = data is List<int> ? utf8.decode(data) : data?.toString();
+    final v = text == null ? null : jsonDecode(text);
+    return v is Map<String, dynamic> ? v : null;
+  } catch (_) {
+    return null;
+  }
+}
+
 /// A failed generation, as an l10n key the canvas translates for the child.
 /// toString keeps the HTTP status for analytics/crash reports.
 class GenerateError implements GenerateErrorLike {
   final String key;
   final int? status;
-  const GenerateError(this.key, [this.status]);
+  /// rateLimitedMsg: minutes until new drawings are possible.
+  final int? retryAfterMin;
+  /// rateLimitedMsg / rerollCapMsg: up to three ready-made pictures to colour.
+  final List<ReadyPicture> pictures;
+  const GenerateError(this.key, [this.status])
+      : retryAfterMin = null,
+        pictures = const [];
+  const GenerateError.withPictures(this.key, this.status, {this.retryAfterMin, this.pictures = const []});
 
   @override
   String get errorKey => key;

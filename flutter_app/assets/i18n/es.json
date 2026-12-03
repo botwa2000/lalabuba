@@ -532,5 +532,8 @@
   "nudge50": "¡A mitad! Ya casi 💪",
   "nudge75": "¡Casi! Tu premio 🎁",
   "autofillBtn": "✨ Colorear el resto",
-  "shareSendBtn": "📤 Enviar a un amigo"
+  "shareSendBtn": "📤 Enviar a un amigo",
+  "rateLimitedMsg": "¡Has hecho muchísimos dibujos! Podrás pedir nuevos en {min} min.",
+  "rerollCapMsg": "¿Todavía no es el que quieres? Prueba otras palabras — o colorea uno de estos:",
+  "readyPicksTry": "Mientras tanto, colorea un dibujo ya listo:"
 }

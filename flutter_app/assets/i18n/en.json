@@ -532,5 +532,8 @@
   "nudge50": "Halfway! Almost there 💪",
   "nudge75": "Almost done! Your reward 🎁",
   "autofillBtn": "✨ Fill the rest",
-  "shareSendBtn": "📤 Send to a friend"
+  "shareSendBtn": "📤 Send to a friend",
+  "rateLimitedMsg": "You've drawn lots of pictures! New drawings are back in {min} min.",
+  "rerollCapMsg": "Still not the one? Try different words — or color one of these:",
+  "readyPicksTry": "Color a ready-made picture meanwhile:"
 }
