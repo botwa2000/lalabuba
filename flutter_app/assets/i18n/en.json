@@ -535,5 +535,10 @@
   "shareSendBtn": "📤 Send to a friend",
   "rateLimitedMsg": "You've drawn lots of pictures! New drawings are back in {min} min.",
   "rerollCapMsg": "Still not the one? Try different words — or color one of these:",
-  "readyPicksTry": "Color a ready-made picture meanwhile:"
+  "readyPicksTry": "Color a ready-made picture meanwhile:",
+  "adventPill": "Advent calendar",
+  "adventTitle": "Advent calendar 🎄",
+  "adventSub": "A picture to colour behind every door – a new one each day until Christmas!",
+  "adventLocked": "Door {n} opens on December {n}. See you then! ⭐",
+  "adventDoor24": "Merry Christmas! 🎁 Your surprise: two pictures today!"
 }

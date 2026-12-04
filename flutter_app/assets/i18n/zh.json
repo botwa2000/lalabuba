@@ -535,5 +535,10 @@
   "shareSendBtn": "📤 发给朋友",
   "rateLimitedMsg": "你已经画了好多画啦！{min} 分钟后可以再画新的。",
   "rerollCapMsg": "还不是你想要的吗？换个说法试试——或者给这些图涂色：",
-  "readyPicksTry": "先给一张现成的图涂色吧："
+  "readyPicksTry": "先给一张现成的图涂色吧：",
+  "adventPill": "降临节日历",
+  "adventTitle": "降临节日历 🎄",
+  "adventSub": "每扇小门后都有一幅涂色画——直到圣诞节，每天一幅新的！",
+  "adventLocked": "第 {n} 扇门在 12 月 {n} 日打开。到时见！⭐",
+  "adventDoor24": "圣诞快乐！🎁 你的惊喜：今天有两幅画！"
 }

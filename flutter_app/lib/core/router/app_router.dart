@@ -9,6 +9,7 @@ import '../../features/treehouse/treehouse_screen.dart';
 import '../../features/rewards/scenes_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../features/mascot/mascot_studio_screen.dart';
+import '../../features/advent/advent_screen.dart';
 
 export '../../features/canvas/canvas_screen.dart' show CanvasScreenArgs;
 
@@ -23,6 +24,7 @@ class Routes {
   static const mascotStudio = '/treehouse/mascot';
   static const settings    = '/settings';
   static const challenge   = '/challenge';
+  static const advent      = '/advent';
 }
 
 final appRouter = GoRouter(
@@ -159,6 +161,11 @@ final appRouter = GoRouter(
         transitionsBuilder: (ctx, anim, _, child) =>
             FadeTransition(opacity: anim, child: child),
       ),
+    ),
+    GoRoute(
+      path: Routes.advent,
+      name: 'advent',
+      builder: (ctx, state) => const AdventScreen(),
     ),
     GoRoute(
       path: Routes.challenge,

@@ -535,5 +535,10 @@
   "shareSendBtn": "📤 Wyślij znajomemu",
   "rateLimitedMsg": "Powstało mnóstwo obrazków! Nowe rysunki będą za {min} min.",
   "rerollCapMsg": "Wciąż nie to? Spróbuj innych słów — albo pokoloruj jeden z tych:",
-  "readyPicksTry": "W międzyczasie pokoloruj gotowy obrazek:"
+  "readyPicksTry": "W międzyczasie pokoloruj gotowy obrazek:",
+  "adventPill": "Kalendarz adwentowy",
+  "adventTitle": "Kalendarz adwentowy 🎄",
+  "adventSub": "Za każdymi drzwiczkami czeka obrazek do kolorowania – codziennie nowy aż do Świąt!",
+  "adventLocked": "Drzwiczki {n} otworzą się {n} grudnia. Do zobaczenia! ⭐",
+  "adventDoor24": "Wesołych Świąt! 🎁 Twoja niespodzianka: dziś dwa obrazki!"
 }

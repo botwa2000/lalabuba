@@ -535,5 +535,10 @@
   "shareSendBtn": "📤 Enviar a un amigo",
   "rateLimitedMsg": "¡Has hecho muchísimos dibujos! Podrás pedir nuevos en {min} min.",
   "rerollCapMsg": "¿Todavía no es el que quieres? Prueba otras palabras — o colorea uno de estos:",
-  "readyPicksTry": "Mientras tanto, colorea un dibujo ya listo:"
+  "readyPicksTry": "Mientras tanto, colorea un dibujo ya listo:",
+  "adventPill": "Calendario de Adviento",
+  "adventTitle": "Calendario de Adviento 🎄",
+  "adventSub": "Detrás de cada puerta hay un dibujo para colorear: ¡uno nuevo cada día hasta Navidad!",
+  "adventLocked": "La puerta {n} se abre el {n} de diciembre. ¡Hasta entonces! ⭐",
+  "adventDoor24": "¡Feliz Navidad! 🎁 Tu sorpresa: ¡hoy dos dibujos!"
 }

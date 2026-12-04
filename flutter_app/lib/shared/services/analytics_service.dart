@@ -38,10 +38,12 @@ class AnalyticsService {
     'app_error': 'error',
     'region_detection_failed': 'error',
     'picture_abandoned': 'abandon',
+    // Return levers (growth plan M3): Advent door opened (R1).
+    'advent_door_opened': 'advent_door',
   };
 
   /// Props forwarded with an event — small enums/numbers only, never the subject.
-  static const _allowedProps = {'difficulty', 'source', 'fatal', 'reason', 'cid', 'pct', 'mode', 'via'};
+  static const _allowedProps = {'difficulty', 'source', 'fatal', 'reason', 'cid', 'pct', 'mode', 'via', 'day', 'again'};
 
   static Future<void> init({bool enabled = true}) async {
     _enabled = enabled;

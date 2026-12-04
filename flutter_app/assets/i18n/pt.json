@@ -535,5 +535,10 @@
   "shareSendBtn": "📤 Enviar para um amigo",
   "rateLimitedMsg": "Você fez muitos desenhos! Novos desenhos em {min} min.",
   "rerollCapMsg": "Ainda não é esse? Tente outras palavras — ou pinte um destes:",
-  "readyPicksTry": "Enquanto isso, pinte um desenho pronto:"
+  "readyPicksTry": "Enquanto isso, pinte um desenho pronto:",
+  "adventPill": "Calendário do Advento",
+  "adventTitle": "Calendário do Advento 🎄",
+  "adventSub": "Atrás de cada portinha há um desenho para colorir – um novo por dia até o Natal!",
+  "adventLocked": "A portinha {n} abre em {n} de dezembro. Até lá! ⭐",
+  "adventDoor24": "Feliz Natal! 🎁 Sua surpresa: dois desenhos hoje!"
 }

@@ -535,5 +535,10 @@
   "shareSendBtn": "📤 Arkadaşına gönder",
   "rateLimitedMsg": "Çok fazla resim çizdin! {min} dk sonra yeni çizimler gelecek.",
   "rerollCapMsg": "Hâlâ istediğin gibi değil mi? Başka kelimeler dene — ya da bunlardan birini boya:",
-  "readyPicksTry": "Bu arada hazır bir resmi boya:"
+  "readyPicksTry": "Bu arada hazır bir resmi boya:",
+  "adventPill": "Advent Takvimi",
+  "adventTitle": "Advent Takvimi 🎄",
+  "adventSub": "Her kapının arkasında boyanacak bir resim var – Noel'e kadar her gün yenisi!",
+  "adventLocked": "{n}. kapı {n} Aralık'ta açılıyor. Görüşmek üzere! ⭐",
+  "adventDoor24": "Mutlu Noeller! 🎁 Sürprizin: bugün iki resim!"
 }
