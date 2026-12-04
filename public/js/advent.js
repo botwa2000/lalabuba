@@ -62,6 +62,16 @@ function recordDoor(door) {
   window.lalaTrack?.('advent_door', props);
 }
 
+/** Mark a door opened without counting it (opened via "today's picture", R2). */
+export function markDoorOpened(day) {
+  const now = today();
+  const s = loadState();
+  if (s.year !== seasonYear(now)) { s.opened = []; s.last = null; s.year = seasonYear(now); }
+  if (!s.opened.includes(day)) s.opened.push(day);
+  s.last = localIso(now);
+  saveState(s);
+}
+
 function openPicture(door) {
   closeModal();
   const pic = { url: door.url, label: door.label, subject: door.subject, difficulty: door.difficulty || 'easy' };

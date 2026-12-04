@@ -1158,3 +1158,40 @@
 /* Colouring state: the pill sits in the config panel (200px in landscape) and
    "Adventskalender" is one unbreakable word, so it gets smaller there. */
 .app:not(.app-hero) .config-panel .advent-pill { gap: 4px; padding: 5px 10px; font-size: .8rem; }
+
+/* ─── Today's picture + tomorrow's teaser (growth plan R2) ───────────────────
+   Lives in .hero-section: centred above the cards in hero state, and inside the
+   config panel (200px in landscape) in colouring state, where it compacts.
+   [hidden] must win over display rules. Long labels wrap (overflow-wrap). */
+.daily-pic { max-width: 440px; margin: 0 auto 12px; }
+.daily-pic[hidden] { display: none; }
+.daily-pic-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 2px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: var(--sh-sm);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform .15s, border-color .15s;
+}
+.daily-pic-card:hover { transform: translateY(-1px); border-color: var(--purple); }
+.daily-pic-img { flex: 0 0 56px; width: 56px; height: 56px; object-fit: contain; background: #fff; border-radius: 10px; }
+.daily-pic-text { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; }
+.daily-pic-text small { color: var(--muted); font-size: .75rem; font-weight: 600; }
+.daily-pic-text b { font-size: .95rem; font-weight: 800; overflow-wrap: anywhere; }
+.daily-pic-go { flex: 0 0 auto; padding: 6px 12px; border-radius: 50px; background: var(--purple); color: #fff; font-size: .85rem; font-weight: 800; }
+.daily-pic-tomorrow { margin: 6px 0 0; color: var(--muted); font-size: .82rem; font-weight: 600; text-align: center; overflow-wrap: anywhere; }
+.daily-pic-tomorrow:empty { display: none; }
+.app:not(.app-hero) .config-panel .daily-pic-go { display: none; }
+.app:not(.app-hero) .config-panel .daily-pic-img { flex-basis: 40px; width: 40px; height: 40px; }
+.app:not(.app-hero) .config-panel .daily-pic-tomorrow { text-align: left; }
+.celebration-tomorrow { margin-top: 6px; color: var(--purple); font-weight: 700; }
+.celebration-tomorrow[hidden] { display: none; }

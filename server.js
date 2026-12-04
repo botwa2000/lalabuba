@@ -1645,6 +1645,16 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  // Today's picture + tomorrow's teaser (growth plan R2); date = the child's local day.
+  if (p === "/api/daily-picture" && req.method === "GET") {
+    const LANGS = ["en", "de", "ru", "fr", "es", "pt", "it", "nl", "pl", "tr", "zh", "hi"];
+    const lang = LANGS.includes(parsedUrl.searchParams.get("lang")) ? parsedUrl.searchParams.get("lang") : "en";
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.setHeader("Cache-Control", "public, max-age=600");
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    return res.end(JSON.stringify(require("./lib/daily-picture").daily(lang, parsedUrl.searchParams.get("date"))));
+  }
+
   // Advent calendar doors (growth plan R1): reviewed library pictures, labels in ?lang.
   if (p === "/api/advent" && req.method === "GET") {
     const LANGS = ["en", "de", "ru", "fr", "es", "pt", "it", "nl", "pl", "tr", "zh", "hi"];

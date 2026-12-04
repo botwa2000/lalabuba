@@ -30,6 +30,7 @@ import { initDrawingTool, setPaintEndCallback, setStrokeEndCallback, updateDrawC
 import { numberedCapFor, pickMeaningfulTargets, freeComplete, isCovered } from './completion-core.js';
 import { initShareHandlers, loadFromShare, challengeCid } from './share.js';
 import { initAdvent } from './advent.js';
+import { initDailyPicture, refreshDailyPicture, fillCelebrationTeaser } from './daily-pic.js';
 import { initReportPicture } from './report.js';
 import { initZoom, getCanvasCoords, isPanMode } from './zoom.js';
 import { initOnboarding } from './onboarding.js';
@@ -429,6 +430,7 @@ function celebrate() {
   if (journalEl) journalEl.textContent = t('celebJournalSaved');
   const statsEl = document.getElementById("celebration-stats");
   if (statsEl && progress) statsEl.textContent = t('celebStats', progress.totalCompleted, progress.streak);
+  fillCelebrationTeaser(); // "Tomorrow: …" (growth plan R2)
 
   const stickerEl = document.getElementById("celebration-sticker");
   if (stickerEl) {
@@ -1286,6 +1288,7 @@ document.querySelectorAll('.lang-option').forEach(btn => {
     updatePaletteChip(); updateModeChip(); // refresh translated chip titles
     syncExtremeCard(); // its caption is set here, not by data-i18n
     refreshWeekScenePill(); // re-translate the scene-of-the-week pill
+    refreshDailyPicture(); // today's picture + tomorrow's teaser in the new language
     syncCanvasNumbersBtn(); // re-sync after applyTranslations() resets data-i18n buttons
     langDropdown.hidden = true;
     langToggle.setAttribute('aria-expanded', 'false');
@@ -2118,6 +2121,7 @@ try {
   applyTranslations();
   loadFromShare();
   initAdvent();
+  initDailyPicture();
 } catch (e) {
   console.error('[Lalabuba] Startup error:', e);
 } finally {

@@ -46,3 +46,20 @@ ok("which door is today (device's local date)", () => {
   assert.strictEqual(adventDay(new Date(2027, 0, 7)), 0);
 });
 console.log(`\nadvent: ${n} passed`);
+
+// R2: today's picture + tomorrow's teaser.
+const daily = require("../lib/daily-picture.js");
+const now = new Date("2026-12-04T12:00:00Z");
+console.log("daily picture");
+ok("in Advent today = today's door, tomorrow = next door", () => {
+  const d = daily.daily("de", "2026-12-04", now);
+  assert.strictEqual(d.today.advent, 4);
+  assert.strictEqual(d.tomorrow.advent, 5);
+  assert.strictEqual(d.today.url, advent.doors("de").doors[3].url);
+});
+ok("the client's date counts only within a day of the server's", () => {
+  assert.strictEqual(daily.daily("en", "2026-12-05", now).today.date, "2026-12-05");
+  assert.strictEqual(daily.daily("en", "2026-12-20", now).today.date, "2026-12-04");
+  assert.strictEqual(daily.daily("en", "junk", now).today.date, "2026-12-04");
+});
+console.log(`\nadvent + daily: ${n} passed`);
