@@ -540,5 +540,9 @@
   "adventTitle": "Adventskalender 🎄",
   "adventSub": "Hinter jedem Türchen wartet ein Bild zum Ausmalen – jeden Tag ein neues bis Weihnachten!",
   "adventLocked": "Türchen {n} geht am {n}. Dezember auf. Bis dann! ⭐",
-  "adventDoor24": "Frohe Weihnachten! 🎁 Deine Überraschung: heute zwei Bilder!"
+  "adventDoor24": "Frohe Weihnachten! 🎁 Deine Überraschung: heute zwei Bilder!",
+  "dailyPicLabel": "Bild des Tages",
+  "dailyPicGo": "Ausmalen",
+  "tomorrowTeaser": "Morgen: {label} 🌙 Bis morgen!",
+  "tomorrowTeaserAdvent": "Morgen hinter Türchen {n}: {label} 🌙"
 }

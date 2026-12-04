@@ -4,6 +4,7 @@
 // lifecycle we don't need. Intentional until we bump the package major.
 // ignore_for_file: deprecated_member_use
 import '../advent/advent_screen.dart' show adventDay;
+import '../daily/daily_picture.dart' show DailyPictureCard;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -347,6 +348,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 const SizedBox(height: 12),
                 _buildAdventPill(context, l10n),
               ],
+              const SizedBox(height: 12),
+              const DailyPictureCard(),
               // Spacer pushes Draw + settings to the bottom — eliminates dead
               // whitespace on tall portrait tablets.
               const Spacer(),
@@ -499,6 +502,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   const SizedBox(height: 10),
                   Align(alignment: Alignment.centerLeft, child: _buildAdventPill(context, l10n)),
                 ],
+                const SizedBox(height: 10),
+                ConstrainedBox(constraints: const BoxConstraints(maxWidth: 440), child: const DailyPictureCard()),
                 const SizedBox(height: 14),
                 _buildPickDivider(context, l10n),
                 const SizedBox(height: 12),
@@ -560,6 +565,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         const SizedBox(height: 10),
                         _buildAdventPill(context, l10n),
                       ],
+                      const SizedBox(height: 10),
+                      const DailyPictureCard(),
                       const SizedBox(height: 10),
                       _buildLandscapeSettings(
                           context, cs, l10n, settings, sub),

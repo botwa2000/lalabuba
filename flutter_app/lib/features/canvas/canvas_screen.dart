@@ -46,6 +46,7 @@ import 'stroke_mask.dart';
 import 'canvas_painter.dart';
 import 'narration_service.dart';
 import 'completion_celebration.dart';
+import '../daily/daily_picture.dart';
 import 'first_fill_hint.dart';
 import 'challenge_strip.dart';
 import 'report_content_sheet.dart';
@@ -2481,9 +2482,13 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     if (!mounted) return;
 
     // 3. Celebrate → reveal sticker → what-next loop back to creation.
+    // "Tomorrow: …" (R2) — whatever the home card already loaded; empty if not.
+    final tomorrow = tomorrowTeaser(l10n,
+        ref.read(dailyPictureProvider((l10n.locale, localIsoDate(DateTime.now())))).value);
     await showCompletionCelebration(
       context,
       l10n: l10n,
+      tomorrowText: tomorrow,
       progress: progress,
       newBadges: newBadges,
       onAgain: () {

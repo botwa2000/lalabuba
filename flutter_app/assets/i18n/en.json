@@ -540,5 +540,9 @@
   "adventTitle": "Advent calendar 🎄",
   "adventSub": "A picture to colour behind every door – a new one each day until Christmas!",
   "adventLocked": "Door {n} opens on December {n}. See you then! ⭐",
-  "adventDoor24": "Merry Christmas! 🎁 Your surprise: two pictures today!"
+  "adventDoor24": "Merry Christmas! 🎁 Your surprise: two pictures today!",
+  "dailyPicLabel": "Today's picture",
+  "dailyPicGo": "Colour it",
+  "tomorrowTeaser": "Tomorrow: {label} 🌙 See you then!",
+  "tomorrowTeaserAdvent": "Tomorrow behind door {n}: {label} 🌙"
 }

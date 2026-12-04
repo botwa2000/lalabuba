@@ -540,5 +540,9 @@
   "adventTitle": "Kalendarz adwentowy 🎄",
   "adventSub": "Za każdymi drzwiczkami czeka obrazek do kolorowania – codziennie nowy aż do Świąt!",
   "adventLocked": "Drzwiczki {n} otworzą się {n} grudnia. Do zobaczenia! ⭐",
-  "adventDoor24": "Wesołych Świąt! 🎁 Twoja niespodzianka: dziś dwa obrazki!"
+  "adventDoor24": "Wesołych Świąt! 🎁 Twoja niespodzianka: dziś dwa obrazki!",
+  "dailyPicLabel": "Obrazek dnia",
+  "dailyPicGo": "Koloruj",
+  "tomorrowTeaser": "Jutro: {label} 🌙 Do jutra!",
+  "tomorrowTeaserAdvent": "Jutro za drzwiczkami {n}: {label} 🌙"
 }

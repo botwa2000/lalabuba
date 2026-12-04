@@ -540,5 +540,9 @@
   "adventTitle": "Advent Takvimi 🎄",
   "adventSub": "Her kapının arkasında boyanacak bir resim var – Noel'e kadar her gün yenisi!",
   "adventLocked": "{n}. kapı {n} Aralık'ta açılıyor. Görüşmek üzere! ⭐",
-  "adventDoor24": "Mutlu Noeller! 🎁 Sürprizin: bugün iki resim!"
+  "adventDoor24": "Mutlu Noeller! 🎁 Sürprizin: bugün iki resim!",
+  "dailyPicLabel": "Günün resmi",
+  "dailyPicGo": "Boya",
+  "tomorrowTeaser": "Yarın: {label} 🌙 Yarın görüşürüz!",
+  "tomorrowTeaserAdvent": "Yarın {n}. kapının arkasında: {label} 🌙"
 }

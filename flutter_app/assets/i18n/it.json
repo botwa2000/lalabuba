@@ -540,5 +540,9 @@
   "adventTitle": "Calendario dell'Avvento 🎄",
   "adventSub": "Dietro ogni porticina c'è un disegno da colorare: uno nuovo ogni giorno fino a Natale!",
   "adventLocked": "La porticina {n} si apre il {n} dicembre. A presto! ⭐",
-  "adventDoor24": "Buon Natale! 🎁 La tua sorpresa: oggi due disegni!"
+  "adventDoor24": "Buon Natale! 🎁 La tua sorpresa: oggi due disegni!",
+  "dailyPicLabel": "Il disegno di oggi",
+  "dailyPicGo": "Colora",
+  "tomorrowTeaser": "Domani: {label} 🌙 A domani!",
+  "tomorrowTeaserAdvent": "Domani dietro la porticina {n}: {label} 🌙"
 }

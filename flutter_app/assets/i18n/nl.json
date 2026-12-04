@@ -540,5 +540,9 @@
   "adventTitle": "Adventskalender 🎄",
   "adventSub": "Achter elk deurtje zit een kleurplaat – elke dag een nieuwe tot Kerstmis!",
   "adventLocked": "Deurtje {n} gaat open op {n} december. Tot dan! ⭐",
-  "adventDoor24": "Fijne kerst! 🎁 Je verrassing: vandaag twee kleurplaten!"
+  "adventDoor24": "Fijne kerst! 🎁 Je verrassing: vandaag twee kleurplaten!",
+  "dailyPicLabel": "Plaat van de dag",
+  "dailyPicGo": "Inkleuren",
+  "tomorrowTeaser": "Morgen: {label} 🌙 Tot morgen!",
+  "tomorrowTeaserAdvent": "Morgen achter deurtje {n}: {label} 🌙"
 }

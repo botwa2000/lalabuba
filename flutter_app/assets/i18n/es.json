@@ -540,5 +540,9 @@
   "adventTitle": "Calendario de Adviento 🎄",
   "adventSub": "Detrás de cada puerta hay un dibujo para colorear: ¡uno nuevo cada día hasta Navidad!",
   "adventLocked": "La puerta {n} se abre el {n} de diciembre. ¡Hasta entonces! ⭐",
-  "adventDoor24": "¡Feliz Navidad! 🎁 Tu sorpresa: ¡hoy dos dibujos!"
+  "adventDoor24": "¡Feliz Navidad! 🎁 Tu sorpresa: ¡hoy dos dibujos!",
+  "dailyPicLabel": "El dibujo de hoy",
+  "dailyPicGo": "Colorear",
+  "tomorrowTeaser": "Mañana: {label} 🌙 ¡Hasta mañana!",
+  "tomorrowTeaserAdvent": "Mañana tras la puerta {n}: {label} 🌙"
 }

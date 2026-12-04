@@ -40,6 +40,8 @@ class AnalyticsService {
     'picture_abandoned': 'abandon',
     // Return levers (growth plan M3): Advent door opened (R1).
     'advent_door_opened': 'advent_door',
+    // R2: today's picture opened from the home card.
+    'daily_picture_opened': 'daily_open',
   };
 
   /// Props forwarded with an event — small enums/numbers only, never the subject.

@@ -540,5 +540,9 @@
   "adventTitle": "Calendário do Advento 🎄",
   "adventSub": "Atrás de cada portinha há um desenho para colorir – um novo por dia até o Natal!",
   "adventLocked": "A portinha {n} abre em {n} de dezembro. Até lá! ⭐",
-  "adventDoor24": "Feliz Natal! 🎁 Sua surpresa: dois desenhos hoje!"
+  "adventDoor24": "Feliz Natal! 🎁 Sua surpresa: dois desenhos hoje!",
+  "dailyPicLabel": "O desenho de hoje",
+  "dailyPicGo": "Pintar",
+  "tomorrowTeaser": "Amanhã: {label} 🌙 Até amanhã!",
+  "tomorrowTeaserAdvent": "Amanhã atrás da portinha {n}: {label} 🌙"
 }

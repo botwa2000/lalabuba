@@ -21,6 +21,7 @@ Future<void> showCompletionCelebration(
   ValueChanged<int>? onRate,
   VoidCallback? onChallenge,
   String? challengeLabel,
+  String? tomorrowText,
 }) {
   return showDialog<void>(
     context: context,
@@ -35,6 +36,7 @@ Future<void> showCompletionCelebration(
       onRate: onRate,
       onChallenge: onChallenge,
       challengeLabel: challengeLabel,
+      tomorrowText: tomorrowText,
     ),
   );
 }
@@ -55,6 +57,9 @@ class _CelebrationDialog extends StatelessWidget {
   final VoidCallback? onChallenge;
   final String? challengeLabel;
 
+  /// "Tomorrow: …" teaser (growth plan R2). Null/empty hides it.
+  final String? tomorrowText;
+
   const _CelebrationDialog({
     required this.l10n,
     required this.progress,
@@ -65,6 +70,7 @@ class _CelebrationDialog extends StatelessWidget {
     this.onRate,
     this.onChallenge,
     this.challengeLabel,
+    this.tomorrowText,
   });
 
   String _statsText() {
@@ -133,6 +139,17 @@ class _CelebrationDialog extends StatelessWidget {
                 style: GoogleFonts.nunito(
                     fontSize: 14, color: cs.onSurface.withValues(alpha: 0.7)),
               ),
+
+              if (tomorrowText != null && tomorrowText!.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  tomorrowText!,
+                  key: const ValueKey('celebration-tomorrow'),
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.nunito(
+                      fontSize: 14, fontWeight: FontWeight.w700, color: cs.primary),
+                ),
+              ],
 
               if (onRate != null) ...[
                 const SizedBox(height: 14),
