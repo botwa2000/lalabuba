@@ -1186,12 +1186,13 @@
 .daily-pic-img { flex: 0 0 56px; width: 56px; height: 56px; object-fit: contain; background: #fff; border-radius: 10px; }
 .daily-pic-text { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; }
 .daily-pic-text small { color: var(--muted); font-size: .75rem; font-weight: 600; }
-.daily-pic-text b { font-size: .95rem; font-weight: 800; overflow-wrap: anywhere; }
+.daily-pic-text b { font-size: .95rem; font-weight: 800; overflow-wrap: break-word; hyphens: auto; }
 .daily-pic-go { flex: 0 0 auto; padding: 6px 12px; border-radius: 50px; background: var(--purple); color: #fff; font-size: .85rem; font-weight: 800; }
-.daily-pic-tomorrow { margin: 6px 0 0; color: var(--muted); font-size: .82rem; font-weight: 600; text-align: center; overflow-wrap: anywhere; }
+.daily-pic-tomorrow { margin: 6px 0 0; color: var(--muted); font-size: .82rem; font-weight: 600; text-align: center; overflow-wrap: break-word; hyphens: auto; }
 .daily-pic-tomorrow:empty { display: none; }
-.app:not(.app-hero) .config-panel .daily-pic-go { display: none; }
-.app:not(.app-hero) .config-panel .daily-pic-img { flex-basis: 40px; width: 40px; height: 40px; }
-.app:not(.app-hero) .config-panel .daily-pic-tomorrow { text-align: left; }
+/* Colouring state: the card is a home-screen invitation; in the panel it would
+   push the prompt + Draw button below the fold (landscape 390px), so it hides.
+   The finish card carries the teaser instead. */
+.app:not(.app-hero) .config-panel .daily-pic { display: none; }
 .celebration-tomorrow { margin-top: 6px; color: var(--purple); font-weight: 700; }
 .celebration-tomorrow[hidden] { display: none; }
