@@ -21,7 +21,9 @@ export function track(event, props = {}) {
   // Only small, non-identifying props: never the subject text.
   const safe = {};
   if (typeof props.difficulty === 'string') safe.difficulty = props.difficulty;
-  if (name === 'picture_open') safe.source = props.source === 'library' ? props.source : "generated";
+  // Library pictures say where they were opened from (Advent door, G7 ready-made
+  // pictures); anything else is a generated picture.
+  if (name === 'picture_open') safe.source = ['library', 'advent', 'rate_limited', 'reroll_cap'].includes(props.source) ? props.source : "generated";
   if (typeof props.cid === 'string') safe.cid = props.cid;
   if (['share', 'whatsapp', 'copy'].includes(props.via)) safe.via = props.via;
   if (Number.isFinite(props.pct)) safe.pct = props.pct;
