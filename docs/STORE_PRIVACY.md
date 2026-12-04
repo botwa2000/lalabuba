@@ -159,8 +159,12 @@ statistics carry no AAID or other hardware identifiers (Families policy).
 - `public/privacy.html` §2, §4–§7 describe the first-party statistics, the
   consent split (no identifier / no storage without consent; community ID with
   consent), retention and legal bases (Art. 6(1)(f) / 6(1)(a) GDPR, § 25 TDDDG).
-- Google Analytics remains opt-in via the cookie banner. PostHog is removed
-  (it had been loading on `index.html` **before** consent — fixed).
+- **No third-party analytics on the website** (2026-12-04): Google Analytics
+  removed (`public/js/cookies.js` is now a plain first-party consent store);
+  PostHog was removed earlier. The notice asks only "May we count return
+  visits?" — OK = the random community ID + `lb_seen` bucket (first-party
+  statistics), No = nothing stored, no identifier. Same key
+  `lala_cookie_consent {analytics}`, so earlier answers stay valid.
 
 ## Cross-checks before submitting 1.0.24
 - [x] `PrivacyInfo.xcprivacy` lists the five collected types.
