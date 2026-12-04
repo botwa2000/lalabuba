@@ -32,6 +32,7 @@ import { initShareHandlers, loadFromShare, challengeCid } from './share.js';
 import { initAdvent } from './advent.js';
 import { initDailyPicture, refreshDailyPicture, fillCelebrationTeaser } from './daily-pic.js';
 import { initReportPicture } from './report.js';
+import { saveWip, deleteWip, renderWipStrip } from './wip.js';
 import { initZoom, getCanvasCoords, isPanMode } from './zoom.js';
 import { initOnboarding } from './onboarding.js';
 import { getDrawingConfig } from './config.js';
@@ -313,9 +314,76 @@ function reportAbandon() {
 document.addEventListener('lalabuba:picture-leaving', reportAbandon);
 window.addEventListener('pagehide', reportAbandon);
 
+// ─── Started pictures kept on this device (growth plan R3) ────────────────────
+// Saved ~2 s after the last fill, when the picture is replaced, and when the tab
+// is hidden. Never sent anywhere; removed once the picture is finished.
+let _wipTimer = null;
+function wipHasProgress() {
+  return !!(state.baseImageData && state.paintedImageData) &&
+    (state.completedRegions.size > 0 || state.anyFillApplied || state.hasFreehand);
+}
+function captureWip() {
+  clearTimeout(_wipTimer); _wipTimer = null;
+  if (state.celebrationShown || state.completionRecorded || !wipHasProgress()) return;
+  try {
+    const W = previewCanvas.width, H = previewCanvas.height;
+    const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+    const art = mk(W, H); art.getContext('2d').putImageData(state.baseImageData, 0, 0);
+    const fill = mk(W, H); fill.getContext('2d').putImageData(state.paintedImageData, 0, 0);
+    const TH = 240, th = mk(TH, TH), tctx = th.getContext('2d');
+    tctx.fillStyle = '#fff'; tctx.fillRect(0, 0, TH, TH);
+    tctx.drawImage(fill, 0, 0, TH, TH);
+    if (state.hasFreehand) tctx.drawImage(drawCanvas, 0, 0, TH, TH);
+    const pr = (() => { try { return pictureProgress(); } catch { return null; } })();
+    if (!state.wipId) state.wipId = Date.now();
+    saveWip({
+      id: state.wipId,
+      updated: new Date().toISOString(),
+      subject: subjectInput.value.trim() || state.lastSubject || '?',
+      subjectEn: state.lastEnglishSubject || null,
+      imageUrl: state.lastImageUrl || null,
+      difficulty: difficultySelect.value,
+      colorCount: state.colorCount,
+      palette: paletteSelect.value,
+      numbers: !!showNumbersInput.checked,
+      lineArtDataUrl: art.toDataURL('image/png'),
+      fillDataUrl: fill.toDataURL('image/png'),
+      drawDataUrl: state.hasFreehand ? drawCanvas.toDataURL('image/png') : null,
+      completedRegions: [...state.completedRegions],
+      pct: pr && pr.total ? (100 * pr.done) / pr.total : undefined,
+      thumb: th.toDataURL('image/jpeg', 0.8),
+    }).then(refreshWipRow).catch(() => {});
+  } catch { /* storage full / private mode: the picture just isn't kept */ }
+}
+function scheduleWipSave() {
+  if (!wipHasProgress()) return;
+  clearTimeout(_wipTimer);
+  _wipTimer = setTimeout(captureWip, 2000);
+}
+// Fired synchronously before a new picture replaces this one (state intact).
+document.addEventListener('lalabuba:picture-leaving', () => { captureWip(); state.wipId = null; });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') captureWip(); });
+
+function refreshWipRow() {
+  const row = document.getElementById('wip-row');
+  return renderWipStrip(document.getElementById('wip-list'), (it) => resumeFromHome(it), { max: 3, hideEl: row });
+}
+function resumeFromHome(item) {
+  document.querySelector('.app')?.classList.remove('app-hero');
+  const cp = document.querySelector('.config-panel');
+  if (cp) {
+    cp.classList.add('collapsed');
+    cp.classList.remove('mobile-open');
+    const toggleBtn = document.getElementById('panel-toggle');
+    if (toggleBtn) toggleBtn.textContent = '▶';
+  }
+  continueArtwork(item);
+}
+
 function checkCompletion() {
   try { showProgress(pictureProgress()); } catch { /* progress display is best-effort */ }
   if (state.celebrationShown) return;
+  scheduleWipSave();
 
   const numbersOn = showNumbersInput.checked && !state.isFreeMode;
   if (numbersOn) {
@@ -464,6 +532,9 @@ function celebrate() {
   };
   try { animateCompletion().then(_showCeleb, _showCeleb); } catch { _showCeleb(); }
 
+  // Finished: no longer a started picture (R3).
+  clearTimeout(_wipTimer); _wipTimer = null;
+  if (state.wipId) { deleteWip(state.wipId).then(refreshWipRow).catch(() => {}); state.wipId = null; }
   if (!firstTime) return; // already saved this session — don't duplicate the artwork
 
   // Auto-save completed artwork to local gallery (with restoration data)
@@ -2122,6 +2193,7 @@ try {
   loadFromShare();
   initAdvent();
   initDailyPicture();
+  refreshWipRow();
 } catch (e) {
   console.error('[Lalabuba] Startup error:', e);
 } finally {
@@ -2129,8 +2201,19 @@ try {
 
 // ─── Gallery: continue drawing ────────────────────────────────────────────────
 async function continueArtwork(item) {
+  const started = !!item.thumb && !item.jpeg; // R3 started picture (wip.js) vs Journal artwork
   showLoading();
   try {
+    // 0. The picture's own settings, so segmentation yields the same numbered areas.
+    if (item.difficulty && item.difficulty !== difficultySelect.value) {
+      difficultySelect.value = item.difficulty;
+      document.querySelectorAll('.level-card').forEach((c) => c.classList.toggle('selected', c.dataset.diff === item.difficulty));
+    }
+    if (item.palette && PALETTES[item.palette]) paletteSelect.value = item.palette;
+    if (Number.isFinite(item.colorCount)) setColorCount(item.colorCount);
+    if (typeof item.numbers === 'boolean') showNumbersInput.checked = item.numbers;
+    if (item.subject && item.subject !== '?') subjectInput.value = item.subject;
+
     // 1. Restore clean line art (rebuilds baseImageData + regionMap via drawBaseImage)
     await renderGeneratedImage(item.lineArtDataUrl);
 
@@ -2154,8 +2237,21 @@ async function continueArtwork(item) {
     // it from the Journal must not re-count stats/badges or duplicate the gallery
     // entry. (drawBaseImage just reset this to false — restore the "already
     // recorded" truth here, after the restore.)
-    state.completionRecorded = true;
+    state.completionRecorded = !started; // a started picture is counted when it's finished
     state.coloringStartTime = Date.now();
+    if (started) {
+      state.wipId = item.id;
+      state.lastSubject = item.subject;
+      state.lastEnglishSubject = item.subjectEn || state.lastEnglishSubject;
+      state.lastImageUrl = item.imageUrl || null;
+      state.anyFillApplied = true;
+      if (item.drawDataUrl) {
+        const d = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = item.drawDataUrl; });
+        drawCanvas.getContext('2d').drawImage(d, 0, 0, drawCanvas.width, drawCanvas.height);
+        state.hasFreehand = true;
+      }
+    }
+    track('gallery_resume'); // no props, no ID (R3)
 
     // 4. Reset undo stack (history from a previous session isn't replayable)
     state.undoStack = [];
@@ -2172,8 +2268,9 @@ async function continueArtwork(item) {
     if (challengeStrip) challengeStrip.hidden = false;
 
     setStatus(t('done'));
+    try { showProgress(pictureProgress()); } catch {}
   } catch {
-    setStatus('Could not restore artwork — please generate a new one.', true);
+    setStatus(t('genFailed'), true);
   } finally {
     hideLoading();
     document.querySelector('.workspace')?.scrollIntoView({ behavior: 'smooth', block: 'start' });

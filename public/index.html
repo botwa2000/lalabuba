@@ -143,22 +143,22 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/css/tokens.css?v=414" />
-  <link rel="stylesheet" href="/css/header.css?v=414" />
-  <link rel="stylesheet" href="/css/hero.css?v=414" />
-  <link rel="stylesheet" href="/css/generator.css?v=414" />
-  <link rel="stylesheet" href="/css/layout.css?v=414" />
-  <link rel="stylesheet" href="/css/workspace.css?v=414" />
-  <link rel="stylesheet" href="/css/palette.css?v=414" />
-  <link rel="stylesheet" href="/css/modals.css?v=414" />
-  <link rel="stylesheet" href="/css/footer.css?v=414" />
-  <link rel="stylesheet" href="/css/print.css?v=414" />
-  <link rel="stylesheet" href="/css/cookies.css?v=414" />
-  <link rel="stylesheet" href="/css/onboarding.css?v=414" />
-  <link rel="stylesheet" href="/css/community.css?v=414" />
-  <link rel="stylesheet" href="/css/account.css?v=414" />
-  <script src="/js/cookies.js?v=414"></script>
-  <script src="/js/t.js?v=414" defer></script>
+  <link rel="stylesheet" href="/css/tokens.css?v=415" />
+  <link rel="stylesheet" href="/css/header.css?v=415" />
+  <link rel="stylesheet" href="/css/hero.css?v=415" />
+  <link rel="stylesheet" href="/css/generator.css?v=415" />
+  <link rel="stylesheet" href="/css/layout.css?v=415" />
+  <link rel="stylesheet" href="/css/workspace.css?v=415" />
+  <link rel="stylesheet" href="/css/palette.css?v=415" />
+  <link rel="stylesheet" href="/css/modals.css?v=415" />
+  <link rel="stylesheet" href="/css/footer.css?v=415" />
+  <link rel="stylesheet" href="/css/print.css?v=415" />
+  <link rel="stylesheet" href="/css/cookies.css?v=415" />
+  <link rel="stylesheet" href="/css/onboarding.css?v=415" />
+  <link rel="stylesheet" href="/css/community.css?v=415" />
+  <link rel="stylesheet" href="/css/account.css?v=415" />
+  <script src="/js/cookies.js?v=415"></script>
+  <script src="/js/t.js?v=415" defer></script>
 </head>
 <body>
   <div class="app app-hero">
@@ -271,6 +271,11 @@
                 <span class="daily-pic-go" data-i18n="dailyPicGo">Colour it</span>
               </button>
               <p id="daily-pic-tomorrow" class="daily-pic-tomorrow"></p>
+            </div>
+            <!-- Started pictures on this device (growth plan R3), filled by main.js/wip.js -->
+            <div id="wip-row" class="wip-row" hidden>
+              <p class="wip-title" data-i18n="wipTitle">Keep colouring</p>
+              <div id="wip-list" class="wip-list"></div>
             </div>
             <!-- Advent calendar (growth plan R1): shown 1 Dec – 6 Jan by advent.js -->
             <button id="advent-pill" class="advent-pill" type="button" hidden>
@@ -830,6 +835,10 @@
       <div id="sticker-shelf" class="sticker-shelf" aria-label="Stickers"></div>
       <p id="journal-next" class="journal-next" hidden></p>
       <button id="print-book-btn" class="print-book-btn" type="button" data-i18n="printBookBtn" hidden>📖 Print book</button>
+      <div id="gallery-wip" class="wip-row wip-row-journal" hidden>
+        <p class="wip-title" data-i18n="wipJournalTitle">Started pictures</p>
+        <div id="gallery-wip-list" class="wip-list"></div>
+      </div>
       <div id="gallery-grid" class="gallery-grid"></div>
 
     </div>
@@ -972,8 +981,8 @@
 
   <!-- Safety net: if the main module throws before it can hide the splash screen,
        hide it here so the app never appears permanently frozen on native. -->
-  <script type="module" src="/js/main.js?v=414"></script>
-  <script type="module" src="/js/community.js?v=414"></script>
+  <script type="module" src="/js/main.js?v=415"></script>
+  <script type="module" src="/js/community.js?v=415"></script>
 
   <!-- Family members modal -->
   <div id="family-modal" class="family-modal hidden" aria-hidden="true" role="dialog" aria-labelledby="family-modal-title">
@@ -1082,7 +1091,7 @@
   <!-- Account modal (content rendered by account.js) -->
   <div id="account-modal" role="dialog" aria-modal="true" aria-label="Account" hidden></div>
 
-  <script type="module" src="/js/account.js?v=414"></script>
+  <script type="module" src="/js/account.js?v=415"></script>
 </body>
 </html>
 

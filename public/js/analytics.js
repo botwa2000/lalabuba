@@ -8,6 +8,7 @@ const EVENT_MAP = {
   print: 'print',
   challenge_created: 'challenge_create',
   gallery_opened: 'gallery_open',
+  gallery_resume: 'gallery_resume', // R3: a saved picture continued (no props)
   // Coloring funnel: picture on the canvas → first colour → complete.
   image_generate_success: 'picture_open',
   picture_opened: 'picture_open',

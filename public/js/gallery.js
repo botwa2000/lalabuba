@@ -90,6 +90,7 @@ export async function deleteArtwork(id) {
 // ── Gallery modal UI ─────────────────────────────────────────────────────────
 
 import { t } from './i18n.js';
+import { renderWipStrip } from './wip.js';
 import { track } from './analytics.js';
 import { BADGES, GROUPS, badgesIn, getProgress } from './progress.js';
 import { CRAYON_PACKS, PALETTES, isPackUnlocked, packById } from './data.js';
@@ -506,6 +507,13 @@ export async function openGalleryModal(onContinue) {
   modal.setAttribute('aria-hidden', 'false');
 
   renderJournalProgress();
+
+  // Started pictures (R3): continue where you stopped.
+  renderWipStrip(document.getElementById('gallery-wip-list'), (it) => {
+    modal.classList.add('hidden');
+    modal.setAttribute('aria-hidden', 'true');
+    if (onContinue) onContinue(it);
+  }, { max: 6, hideEl: document.getElementById('gallery-wip') });
 
   const grid = document.getElementById('gallery-grid');
   grid.innerHTML = '<p class="gallery-loading">…</p>';
