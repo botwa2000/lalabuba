@@ -29,6 +29,7 @@ import { generatePage, requestGeneratedImage } from './generate.js';
 import { initDrawingTool, setPaintEndCallback, setStrokeEndCallback, updateDrawCanvasMode, creditDrawPenSticker } from './drawing.js';
 import { numberedCapFor, pickMeaningfulTargets, freeComplete, isCovered } from './completion-core.js';
 import { initShareHandlers, loadFromShare, challengeCid } from './share.js';
+import { initAdvent } from './advent.js';
 import { initReportPicture } from './report.js';
 import { initZoom, getCanvasCoords, isPanMode } from './zoom.js';
 import { initOnboarding } from './onboarding.js';
@@ -754,6 +755,22 @@ async function openReadyPicture(pic, kind) {
     hideLoading();
   }
 }
+
+// A library picture opened from outside the canvas (Advent door, R1): switch to
+// the colouring layout like a shared picture link does (share.js), then open it.
+window.addEventListener('lalabuba:open-picture', (e) => {
+  const { pic, source } = e.detail || {};
+  if (!pic || !/^\/img\/g\//.test(pic.url || '')) return;
+  document.querySelector('.app')?.classList.remove('app-hero');
+  const cp = document.querySelector('.config-panel');
+  if (cp) {
+    cp.classList.add('collapsed');
+    cp.classList.remove('mobile-open');
+    const toggleBtn = document.getElementById('panel-toggle');
+    if (toggleBtn) toggleBtn.textContent = '▶';
+  }
+  openReadyPicture(pic, source || 'library');
+});
 
 // ─── Show numbers checkbox ───────────────────────────────────────────────────
 showNumbersInput.addEventListener("change", () => {
@@ -2100,6 +2117,7 @@ try {
   renderLegend();
   applyTranslations();
   loadFromShare();
+  initAdvent();
 } catch (e) {
   console.error('[Lalabuba] Startup error:', e);
 } finally {

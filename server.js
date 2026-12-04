@@ -263,7 +263,8 @@ function gallerySection(topicImages, meta, t, pageCtx = {}) {
     ? leadPicture.sectionHtml(pageCtx.lang, pageCtx.topic, topicImages, { basePath: pageCtx.basePath, colorHref: landing.colorHref, esc: landing.esc, pictureSize: imageNames.pictureSize })
     : { html: "", lead: null };
   const leadSlug = leadBlock.lead?.entry.slug;
-  let html = `${leadBlock.html}<section class="lp-section gallery-section">
+  const adventLink = pageCtx.lang && pageCtx.topic ? require("./lib/advent").linkHtml(pageCtx.lang, pageCtx.topic) : "";
+  let html = `${leadBlock.html}${adventLink}<section class="lp-section gallery-section">
     <h2 class="section-heading">${title}</h2>
     <p class="section-sub">${subtitle}</p>`;
   let n = leadBlock.html ? 1 : 0;
@@ -1642,6 +1643,16 @@ const server = http.createServer(async (req, res) => {
       if (!res.headersSent) res.status(500).json({ error: "Something went wrong — please try again." });
     }
     return;
+  }
+
+  // Advent calendar doors (growth plan R1): reviewed library pictures, labels in ?lang.
+  if (p === "/api/advent" && req.method === "GET") {
+    const LANGS = ["en", "de", "ru", "fr", "es", "pt", "it", "nl", "pl", "tr", "zh", "hi"];
+    const lang = LANGS.includes(parsedUrl.searchParams.get("lang")) ? parsedUrl.searchParams.get("lang") : "en";
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.setHeader("Cache-Control", "public, max-age=3600");
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    return res.end(JSON.stringify(require("./lib/advent").doors(lang)));
   }
 
   // First-party usage events (web beacon + apps) → lib/usage.js.

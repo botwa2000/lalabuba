@@ -1066,3 +1066,92 @@
 .feedback-send:disabled { opacity: .5; cursor: default; }
 #feedback-form { display: flex; flex-direction: column; gap: 14px; margin: 0; }
 .celebration-rate[hidden] { display: none; }
+
+/* ─── Advent calendar (growth plan R1) ───────────────────────────────────────
+   Pill: hero section (hero state) and the config panel's hero-section (colouring
+   state, panel ≥200px) — so it wraps instead of nowrap, and [hidden] must win
+   over display:inline-flex. Modal reuses .share-modal (fixed, z 201) and
+   .share-card; the card is wider and scrolls on landscape phones (390px tall). */
+.advent-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  margin: 0 0 14px;
+  padding: 7px 16px;
+  border-radius: 50px;
+  border: 2px solid var(--green);
+  background: rgba(38,194,129,.10);
+  color: var(--ink);
+  font-family: var(--ff-brand);
+  font-size: .9rem;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: normal;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform .15s, box-shadow .15s;
+}
+.advent-pill[hidden] { display: none; }
+.advent-pill:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(38,194,129,.3); }
+.advent-pill-day {
+  min-width: 1.6em;
+  padding: 1px 7px;
+  border-radius: 50px;
+  background: var(--red);
+  color: #fff;
+  font-size: .8rem;
+  text-align: center;
+}
+#advent-modal .advent-card {
+  max-width: 560px;
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+}
+.advent-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+@media (max-width: 520px) {
+  .advent-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.advent-door {
+  position: relative;
+  aspect-ratio: 1;
+  min-height: 44px;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid rgba(255,255,255,.25);
+  border-radius: 12px;
+  background: linear-gradient(135deg, #d32f2f, #8e1b1b);
+  color: #fff;
+  font-family: var(--ff-brand);
+  font-size: 1.25rem;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform .15s;
+}
+.advent-door:nth-child(even) { background: linear-gradient(135deg, #2e7d32, #1b5e20); }
+.advent-door.day24 { background: linear-gradient(135deg, #f9a825, #c17900); }
+.advent-door:hover:not(.locked) { transform: scale(1.05); }
+.advent-door.locked { opacity: .5; cursor: default; }
+.advent-door.today { box-shadow: 0 0 0 3px #ffd54f; animation: adventPulse 1.6s ease-in-out infinite; }
+.advent-door.opened { background: #fff; border-color: var(--green); }
+.advent-door.opened img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.advent-num {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: var(--red);
+  color: #fff;
+  font-size: .75rem;
+  line-height: 1.4;
+}
+.advent-note { min-height: 1.3em; margin-top: 10px; color: var(--muted); font-weight: 600; text-align: center; }
+@keyframes adventPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .advent-door.today { animation: none; } }
