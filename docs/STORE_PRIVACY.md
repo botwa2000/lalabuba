@@ -29,6 +29,14 @@ not been declared — it is now. Typed drawing subjects are now kept 30 days.
 | Optional parent family account: email address, child nicknames/avatars/age groups, account ID, linked devices | our API (sign-in code via Brevo, processor) | until the account is deleted | app functionality (account management) | **Yes** | No |
 | Saved artwork, preferences | on device only | — | — | — | — |
 
+**Lever events (2026-12-04, growth plan M3; web now, apps from the build that ships each lever):**
+`daily_open`, `advent_door` (`day` 1–24, `again` = this device opened a door on an
+earlier day — on the website sent only with analytics consent), `teaser_click`,
+`gallery_resume`, `book_progress` (`count`), `app_banner` (`act` = shown | click |
+dismiss). Enum/number props only (server allow-list), same retention and IDs as
+every usage event; no new data type, so no store-form change ("Product
+interaction" / "App interactions" already declared).
+
 **Website (2026-12-04, no store-form change):** returning-visit bucket `ret`
 on the visit's `app_open` (growth plan M2), **only with analytics consent**: the
 date of the first consented visit stays in the browser (`lb_seen`, localStorage)

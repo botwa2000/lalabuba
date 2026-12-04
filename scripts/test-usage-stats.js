@@ -43,6 +43,10 @@ t("props keep only allow-listed keys with small scalar values", () => {
   // ret (M2) is an enum bucket; a date or anything else is dropped.
   assert.deepStrictEqual(usage._cleanProps({ ret: "d2_7" }), { ret: "d2_7" });
   assert.strictEqual(usage._cleanProps({ ret: "2026-12-01" }), null);
+  // M3 lever props: day 1–31 integer, act enum, again boolean.
+  assert.deepStrictEqual(usage._cleanProps({ day: 5, act: "click", again: true }), { day: 5, act: "click", again: true });
+  assert.strictEqual(usage._cleanProps({ day: 40, act: "Emma" }), null);
+  for (const e of ["daily_open", "advent_door", "teaser_click", "gallery_resume", "book_progress", "app_banner"]) assert(usage.EVENTS.has(e), e);
   assert.strictEqual(usage._cleanProps({ dev: "iPhone 15", pct: -3 }), null);
   assert.strictEqual(usage._cleanProps(["a"]), null);
   assert.strictEqual(usage._cleanProps({}), null);
