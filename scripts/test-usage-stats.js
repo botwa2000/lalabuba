@@ -40,6 +40,9 @@ t("props keep only allow-listed keys with small scalar values", () => {
   assert.strictEqual(usage._cleanProps({ cid: "Emma likes cats" }), null);
   // Cast to float on the dashboard: only numbers survive, clamped; dev is an enum.
   assert.deepStrictEqual(usage._cleanProps({ pct: 47.6, secs: 99999, depth: "50", dev: "phone" }), { pct: 48, secs: 3600, dev: "phone" });
+  // ret (M2) is an enum bucket; a date or anything else is dropped.
+  assert.deepStrictEqual(usage._cleanProps({ ret: "d2_7" }), { ret: "d2_7" });
+  assert.strictEqual(usage._cleanProps({ ret: "2026-12-01" }), null);
   assert.strictEqual(usage._cleanProps({ dev: "iPhone 15", pct: -3 }), null);
   assert.strictEqual(usage._cleanProps(["a"]), null);
   assert.strictEqual(usage._cleanProps({}), null);
@@ -636,6 +639,43 @@ t("journeys page script parses and has the timeline wiring", () => {
   new Function(js);
   assert(/openJourney\(/.test(js) && /data-journey=/.test(js) && /\?journey=/.test(js));
 });
+
+console.log("t.js returning bucket (M2)");
+{
+  const vm = require("vm");
+  const src = require("fs").readFileSync(require("path").join(__dirname, "../public/js/t.js"), "utf8");
+  const runPage = (store, { today = "2026-12-04T10:00:00Z" } = {}) => {
+    const sent = [];
+    const ls = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
+    const RealDate = Date;
+    class FakeDate extends RealDate { constructor(...a) { super(...(a.length ? a : [today])); } static now() { return new RealDate(today).getTime(); } }
+    const win = { addEventListener() {}, removeEventListener() {}, innerHeight: 800, scrollY: 0, matchMedia: () => ({ matches: false }) };
+    const ctx = { window: win, localStorage: ls, Date: FakeDate, JSON, Math, URL, URLSearchParams, Object,
+      Blob: class { constructor(p) { this.p = p; } },
+      crypto: { randomUUID: () => "11111111-2222-3333-4444-555555555555" },
+      navigator: { sendBeacon: (u, b) => { sent.push(JSON.parse(b.p[0])); return true; } },
+      document: { referrer: "", documentElement: { lang: "en", scrollHeight: 800 }, addEventListener() {}, visibilityState: "visible" },
+      location: { pathname: "/", search: "", host: "lalabuba.com" }, setTimeout: () => 1, clearTimeout() {} };
+    vm.runInNewContext(src, ctx);
+    win.lalaTrack.flush();
+    const open = sent.flatMap((b) => b.events).find((e) => e.e === "app_open");
+    return open && open.p ? open.p.ret : undefined;
+  };
+  t("no consent: nothing stored, no bucket, an old lb_seen is removed", () => {
+    const store = { lb_seen: "2026-11-01" };
+    assert.strictEqual(runPage(store), undefined);
+    assert.deepStrictEqual(Object.keys(store), []);
+  });
+  t("consent: first visit new, then buckets by days since", () => {
+    const store = { lala_cookie_consent: JSON.stringify({ analytics: true }) };
+    assert.strictEqual(runPage(store), "new");
+    assert.strictEqual(store.lb_seen, "2026-12-04");
+    assert.strictEqual(runPage(store, { today: "2026-12-05T08:00:00Z" }), "d1");
+    assert.strictEqual(runPage(store, { today: "2026-12-09T08:00:00Z" }), "d2_7");
+    assert.strictEqual(runPage(store, { today: "2026-12-20T08:00:00Z" }), "d8");
+    assert.strictEqual(store.lb_seen, "2026-12-04", "the first date is kept, never sent");
+  });
+}
 
 console.log(`\n${n} passed`);
 process.exit(0);

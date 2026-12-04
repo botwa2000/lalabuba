@@ -5,7 +5,9 @@
    Without analytics consent nothing is stored on the device and no identifier
    is sent — the server counts the visit with a daily-rotating anonymous hash.
    With consent (cookie banner, key lala_cookie_consent) the random community
-   ID is sent so returning visits can be counted. Exposes window.lalaTrack(event, props).
+   ID is sent so returning visits can be counted, and the date of the first
+   consented visit (lb_seen) gives each visit a coarse "returning" bucket (M2).
+   Withdrawing consent removes lb_seen. Exposes window.lalaTrack(event, props).
 */
 (function () {
   "use strict";
@@ -32,6 +34,20 @@
         localStorage.setItem("lalabuba-community-id", id);
       }
       return id;
+    } catch (e) { return null; }
+  }
+
+  // M2 (growth plan): with consent only, the first consented visit's date stays in
+  // lb_seen; a visit then says new / back after 1 day / 2–7 / 8+ days. Only that
+  // bucket is sent, never the date. Without consent lb_seen is removed.
+  function returning() {
+    try {
+      if (!consented()) { localStorage.removeItem("lb_seen"); return null; }
+      var today = new Date().toISOString().slice(0, 10);
+      var seen = localStorage.getItem("lb_seen");
+      if (!seen || !/^\d{4}-\d{2}-\d{2}$/.test(seen)) { localStorage.setItem("lb_seen", today); return "new"; }
+      var days = Math.round((Date.parse(today) - Date.parse(seen)) / 86400000);
+      return days <= 0 ? "new" : days === 1 ? "d1" : days <= 7 ? "d2_7" : "d8";
     } catch (e) { return null; }
   }
 
@@ -103,7 +119,10 @@
       referrer: ref || undefined
     };
     if (!acq.utm_source && !acq.referrer) acq = null;
-    track("app_open");
+    var ret = returning();
+    track("app_open", ret ? { ret: ret } : undefined);
+  } else {
+    returning(); // keeps lb_seen in step with consent
   }
   track("page_view");
   if (isChallenge) track("challenge_open");

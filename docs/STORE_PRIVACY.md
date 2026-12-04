@@ -29,6 +29,13 @@ not been declared — it is now. Typed drawing subjects are now kept 30 days.
 | Optional parent family account: email address, child nicknames/avatars/age groups, account ID, linked devices | our API (sign-in code via Brevo, processor) | until the account is deleted | app functionality (account management) | **Yes** | No |
 | Saved artwork, preferences | on device only | — | — | — | — |
 
+**Website (2026-12-04, no store-form change):** returning-visit bucket `ret`
+on the visit's `app_open` (growth plan M2), **only with analytics consent**: the
+date of the first consented visit stays in the browser (`lb_seen`, localStorage)
+and only `new` | `d1` | `d2_7` | `d8` is sent, never the date. No consent → nothing
+stored, nothing sent; withdrawing consent deletes `lb_seen`. Server-side the prop
+is an enum allow-list. Privacy page §5 updated.
+
 **Website (2026-11-20, no store-form change):**
 coloring-funnel events `picture_open` (a picture is on the canvas; `source` =
 library | generated) and `first_fill` (first colour in that picture), plus the
