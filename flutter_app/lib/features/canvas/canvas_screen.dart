@@ -45,6 +45,7 @@ import '../../shared/models/subject_model.dart' show SubjectCard;
 import 'stroke_mask.dart';
 import 'canvas_painter.dart';
 import 'narration_service.dart';
+import 'challenge_link.dart';
 import 'completion_celebration.dart';
 import '../daily/daily_picture.dart';
 import 'first_fill_hint.dart';
@@ -134,7 +135,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   String _difficulty = 'medium';
   List<SubjectCard>? _ideas;
   String? _challengeCid;
-  int? _challengeCidSeed;
+  String? _challengeCidKey;
   int? _currentSeed;
   // The AI picture currently on the canvas — what the 🚩 report sends so the
   // team reviews exactly the image the child saw.
@@ -252,6 +253,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     }
     _imageUrl = srcUrl;
     _imageBytes = bytes;
+    // A library / ready-made picture has no seed of its own; a stale seed from an
+    // earlier generated picture must not ride along on its challenge link.
+    _currentSeed = url != null ? null : widget.args.seed;
 
     // Bytes ready — clear the fetch spinner immediately so the image appears as
     // soon as the codec decodes it (canvas renders during BFS segmentation).
@@ -1043,9 +1047,10 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
 
   // ─── Challenge strip ─────────────────────────────────────────────────────────
   // Same gate as the toolbar 🏆 Challenge button: a challenge link needs the
-  // picture's seed, and the picture must be ready to colour.
+  // picture's seed or its stored image (library pictures have no seed), and the
+  // picture must be ready to colour.
   bool _challengeReady(CanvasState canvas) =>
-      _currentSeed != null && canvas.isReady;
+      canBuildChallenge(seed: _currentSeed, imageUrl: _imageUrl) && canvas.isReady;
 
   Widget _buildChallengeStrip(L10n l10n, {bool compact = false}) =>
       ChallengeStrip(
@@ -1464,7 +1469,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
             const SizedBox(width: 8),
             _ActionBtn(
               label: l10n.t('challengeBtn'),
-              onTap: (_currentSeed != null && canvas.isReady)
+              onTap: _challengeReady(canvas)
                   ? _showChallengeDialog
                   : null,
             ),
@@ -2871,31 +2876,32 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
 
   void _showChallengeDialog() {
     final seed = _currentSeed;
-    if (seed == null) return;
+    if (!canBuildChallenge(seed: seed, imageUrl: _imageUrl)) return;
 
     final baseUrl = ref.read(appConfigProvider).value?.apiBaseUrl
         ?? 'https://lalabuba.com';
-    final encodedSubject = Uri.encodeQueryComponent(_subject);
     // One random id per shared picture, so the dashboard counts opens per link.
-    if (_challengeCid == null || _challengeCidSeed != seed) {
+    final cidKey = '${seed ?? ''}|${challengeImagePath(_imageUrl) ?? ''}';
+    if (_challengeCid == null || _challengeCidKey != cidKey) {
       final rnd = Random.secure();
       const abc = 'abcdefghijklmnopqrstuvwxyz0123456789';
       _challengeCid = List.generate(10, (_) => abc[rnd.nextInt(abc.length)]).join();
-      _challengeCidSeed = seed;
+      _challengeCidKey = cidKey;
     }
     final cid = _challengeCid!;
-    // The stored picture (img=, path only) and the app language (l=): the friend
-    // gets this exact picture at once instead of a fresh AI drawing, and the
-    // link preview in WhatsApp & co. shows it (server lib/challenge-preview.js).
-    final imgPath = _imageUrl == null ? null : Uri.tryParse(_imageUrl!)?.path;
-    final imgParam = imgPath != null && RegExp(r'^/img/(g|c)/[A-Za-z0-9_-]+\.(png|jpe?g)$').hasMatch(imgPath)
-        ? '&img=${Uri.encodeQueryComponent(imgPath)}'
-        : '';
-    final lang = ref.read(l10nProvider).locale.split(RegExp('[-_]')).first;
-    // The web share format directly (no /challenge → 301 hop), so WhatsApp &
-    // co. read the picture preview from the first response (1.0.29).
-    final challengeUrl =
-        '$baseUrl/?s=1&q=$encodedSubject&d=$_difficulty&seed=$seed&cid=$cid$imgParam&l=$lang';
+    // Same format as the web (share.js): the stored picture (img=, path only)
+    // and the app language (l=), so the friend gets this exact picture at once
+    // and the link preview shows it (server lib/challenge-preview.js). Library
+    // pictures have no seed → seed=0 + img=, like the web.
+    final challengeUrl = buildChallengeUrl(
+      baseUrl: baseUrl,
+      subject: _subject,
+      difficulty: _difficulty,
+      cid: cid,
+      lang: ref.read(l10nProvider).locale,
+      seed: seed,
+      imageUrl: _imageUrl,
+    )!;
     final l10n = ref.read(l10nProvider);
     final cs = Theme.of(context).colorScheme;
 

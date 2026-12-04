@@ -1,7 +1,7 @@
 // Growth plan R2 (app 1.0.31) on a real device against PROD (read-only: the
 // daily picture is a library picture, nothing is generated): the home card shows
 // today's picture + "Tomorrow: …", one real tap opens it on the canvas, and the
-// finish card repeats the teaser. Same harness as finish_flow_test.dart:
+// finish card repeats the teaser and offers a challenge link (img= + l=). Same harness as finish_flow_test.dart:
 // `FLOW_SHOT <name>` markers for the screenshot runner, `FLOW_CHECK` lines.
 // ignore_for_file: deprecated_member_use — the app itself uses ShowCaseWidget (5.x).
 import 'package:flutter/material.dart';
@@ -146,6 +146,28 @@ void main() {
       print('FLOW_CHECK finish_teaser_text=${tester.widget<Text>(celebTeaser).data}');
     }
     await shot('03-finish-card');
+
+    // ── 4. Challenge from the finish card: a library picture has no seed, the
+    //       link carries img= + l= + seed=0 (1.0.32, same as the web) ─────────
+    final challenge = find.byKey(const ValueKey('celebration-challenge'));
+    check('finish_challenge_btn', challenge.evaluate().length, 1);
+    if (challenge.evaluate().isNotEmpty) {
+      await tester.tap(challenge);
+      await idle(const Duration(seconds: 2));
+      final qrBox = find.byWidgetPredicate((w) =>
+          w.key is ValueKey<String> && (w.key as ValueKey<String>).value.startsWith('challenge-qr|'));
+      final link = qrBox.evaluate().isEmpty
+          ? ''
+          : (tester.widget(qrBox).key as ValueKey<String>).value.substring('challenge-qr|'.length);
+      // ignore: avoid_print
+      print('FLOW_CHECK challenge_link=$link');
+      final u = Uri.tryParse(link);
+      check('link_img_library', (u?.queryParameters['img'] ?? '').startsWith('/img/g/'), true);
+      check('link_seed_zero', u?.queryParameters['seed'], '0');
+      check('link_has_lang', (u?.queryParameters['l'] ?? '').isNotEmpty, true);
+      check('link_no_exp', u?.queryParameters.containsKey('exp'), false);
+      await shot('04-challenge');
+    }
 
     FlutterError.onError = testOnError;
     expect(failures, isEmpty);
