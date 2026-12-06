@@ -85,6 +85,11 @@ const assert = require("assert");
   assert.deepStrictEqual(blocked, ["scary clown"]);
   assert.ok(isAdminBlockedSubject("a SCARY clown!!", blocked));
   assert.ok(!isAdminBlockedSubject("clown fish", blocked));
+  // Styled look-alike letters (math bold / script / fullwidth) fold to plain (2026-12-06).
+  assert.ok(isAdminBlockedSubject("a 𝐬𝐜𝐚𝐫𝐲 𝐜𝐥𝐨𝐰𝐧", blocked));
+  assert.ok(isAdminBlockedSubject("𝓈𝒸𝒶𝓇𝓎 𝒸𝓁𝑜𝓌𝓃", blocked));
+  assert.ok(isAdminBlockedSubject("ｓｃａｒｙ ｃｌｏｗｎ", blocked));
+  assert.ok(isAdminBlockedSubject("голый", ["голый"]), "Cyrillic stays intact");
   res = mkRes(); await admin(post({ unblockSubject: "Scary Clown" }), res);
   assert.deepStrictEqual(JSON.parse(cfg.blocked_subjects), []);
 
