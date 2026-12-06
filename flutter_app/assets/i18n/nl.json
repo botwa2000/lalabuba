@@ -544,5 +544,9 @@
   "dailyPicLabel": "Plaat van de dag",
   "dailyPicGo": "Inkleuren",
   "tomorrowTeaser": "Morgen: {label} 🌙 Tot morgen!",
-  "tomorrowTeaserAdvent": "Morgen achter deurtje {n}: {label} 🌙"
+  "tomorrowTeaserAdvent": "Morgen achter deurtje {n}: {label} 🌙",
+  "adventBannerOpen": "Open deurtje {n}!",
+  "adventBannerDone": "Deurtje {n} is open ✓",
+  "adventFinishBtn": "🎄 Open het deurtje van vandaag",
+  "rateAppFinish": "⭐ Voor ouders: beoordeel Lalabuba"
 }

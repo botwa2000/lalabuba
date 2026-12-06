@@ -64,6 +64,11 @@ final adventDoorsProvider = FutureProvider.family<AdventData, String>((ref, lang
 /// Opened doors on this device.
 class AdventStore {
   static const key = 'advent_v1';
+
+  /// Bumped after every recorded door, so the home card (AdventHomeCard)
+  /// re-reads whether today's door is open — also when it was opened through
+  /// today's-picture card.
+  static final ValueNotifier<int> changes = ValueNotifier<int>(0);
   final Set<int> opened;
   final String? last;
   final int? year;
@@ -90,6 +95,7 @@ class AdventStore {
     final again = last != null && last!.compareTo(today) < 0;
     final next = {...opened, day};
     await StorageService.write(key, jsonEncode({'opened': next.toList()..sort(), 'last': today, 'year': _seasonYear(now)}));
+    changes.value++;
     return again;
   }
 }
@@ -97,7 +103,11 @@ class AdventStore {
 class AdventScreen extends ConsumerStatefulWidget {
   /// For tests: the "today" to use.
   final DateTime? now;
-  const AdventScreen({super.key, this.now});
+
+  /// Where the calendar was opened from (home | finish), sent as advent_door's
+  /// `source` so each placement's door opens can be compared (same as the web).
+  final String? from;
+  const AdventScreen({super.key, this.now, this.from});
 
   @override
   ConsumerState<AdventScreen> createState() => _AdventScreenState();
@@ -129,7 +139,11 @@ class _AdventScreenState extends ConsumerState<AdventScreen> {
       final store = _store ?? await AdventStore.load(_now);
       final wasOpened = store.opened.contains(door.day);
       final again = await store.record(door.day, _now);
-      AnalyticsService.track('advent_door_opened', {'day': door.day, 'again': again});
+      AnalyticsService.track('advent_door_opened', {
+        'day': door.day,
+        'again': again,
+        if (widget.from != null) 'source': widget.from!,
+      });
       final reloaded = await AdventStore.load(_now);
       if (!mounted) return;
       setState(() => _store = reloaded);

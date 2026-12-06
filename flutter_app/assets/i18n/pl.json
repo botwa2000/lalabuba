@@ -544,5 +544,9 @@
   "dailyPicLabel": "Obrazek dnia",
   "dailyPicGo": "Koloruj",
   "tomorrowTeaser": "Jutro: {label} 🌙 Do jutra!",
-  "tomorrowTeaserAdvent": "Jutro za drzwiczkami {n}: {label} 🌙"
+  "tomorrowTeaserAdvent": "Jutro za drzwiczkami {n}: {label} 🌙",
+  "adventBannerOpen": "Otwórz drzwiczki {n}!",
+  "adventBannerDone": "Drzwiczki {n} są otwarte ✓",
+  "adventFinishBtn": "🎄 Otwórz dzisiejsze drzwiczki",
+  "rateAppFinish": "⭐ Dla rodziców: oceń Lalabuba"
 }

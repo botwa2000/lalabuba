@@ -544,5 +544,9 @@
   "dailyPicLabel": "आज की तस्वीर",
   "dailyPicGo": "रंग भरो",
   "tomorrowTeaser": "कल: {label} 🌙 कल मिलते हैं!",
-  "tomorrowTeaserAdvent": "कल दरवाज़ा {n} के पीछे: {label} 🌙"
+  "tomorrowTeaserAdvent": "कल दरवाज़ा {n} के पीछे: {label} 🌙",
+  "adventBannerOpen": "दरवाज़ा {n} खोलो!",
+  "adventBannerDone": "दरवाज़ा {n} खुल गया ✓",
+  "adventFinishBtn": "🎄 आज का दरवाज़ा खोलो",
+  "rateAppFinish": "⭐ बड़ों के लिए: Lalabuba को रेटिंग दें"
 }

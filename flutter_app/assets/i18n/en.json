@@ -544,5 +544,9 @@
   "dailyPicLabel": "Today's picture",
   "dailyPicGo": "Colour it",
   "tomorrowTeaser": "Tomorrow: {label} 🌙 See you then!",
-  "tomorrowTeaserAdvent": "Tomorrow behind door {n}: {label} 🌙"
+  "tomorrowTeaserAdvent": "Tomorrow behind door {n}: {label} 🌙",
+  "adventBannerOpen": "Open door {n}!",
+  "adventBannerDone": "Door {n} is open ✓",
+  "adventFinishBtn": "🎄 Open today's door",
+  "rateAppFinish": "⭐ For grown-ups: rate Lalabuba"
 }

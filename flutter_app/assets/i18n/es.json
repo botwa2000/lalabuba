@@ -544,5 +544,9 @@
   "dailyPicLabel": "El dibujo de hoy",
   "dailyPicGo": "Colorear",
   "tomorrowTeaser": "Mañana: {label} 🌙 ¡Hasta mañana!",
-  "tomorrowTeaserAdvent": "Mañana tras la puerta {n}: {label} 🌙"
+  "tomorrowTeaserAdvent": "Mañana tras la puerta {n}: {label} 🌙",
+  "adventBannerOpen": "¡Abre la puerta {n}!",
+  "adventBannerDone": "La puerta {n} está abierta ✓",
+  "adventFinishBtn": "🎄 Abrir la puerta de hoy",
+  "rateAppFinish": "⭐ Para adultos: valora Lalabuba"
 }

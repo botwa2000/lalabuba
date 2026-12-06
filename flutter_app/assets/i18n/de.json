@@ -544,5 +544,9 @@
   "dailyPicLabel": "Bild des Tages",
   "dailyPicGo": "Ausmalen",
   "tomorrowTeaser": "Morgen: {label} 🌙 Bis morgen!",
-  "tomorrowTeaserAdvent": "Morgen hinter Türchen {n}: {label} 🌙"
+  "tomorrowTeaserAdvent": "Morgen hinter Türchen {n}: {label} 🌙",
+  "adventBannerOpen": "Öffne Türchen {n}!",
+  "adventBannerDone": "Türchen {n} ist offen ✓",
+  "adventFinishBtn": "🎄 Heutiges Türchen öffnen",
+  "rateAppFinish": "⭐ Für Eltern: Lalabuba bewerten"
 }

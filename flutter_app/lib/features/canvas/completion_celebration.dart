@@ -22,6 +22,9 @@ Future<void> showCompletionCelebration(
   VoidCallback? onChallenge,
   String? challengeLabel,
   String? tomorrowText,
+  String? adventLabel,
+  VoidCallback? onAdvent,
+  VoidCallback? onRateApp,
 }) {
   return showDialog<void>(
     context: context,
@@ -37,6 +40,9 @@ Future<void> showCompletionCelebration(
       onChallenge: onChallenge,
       challengeLabel: challengeLabel,
       tomorrowText: tomorrowText,
+      adventLabel: adventLabel,
+      onAdvent: onAdvent,
+      onRateApp: onRateApp,
     ),
   );
 }
@@ -60,6 +66,16 @@ class _CelebrationDialog extends StatelessWidget {
   /// "Tomorrow: …" teaser (growth plan R2). Null/empty hides it.
   final String? tomorrowText;
 
+  /// December: "🎄 Open today's door" (or "🎄 Advent calendar" once it is open)
+  /// → the calendar. Null hides it (outside 1 Dec – 6 Jan).
+  final String? adventLabel;
+  final VoidCallback? onAdvent;
+
+  /// G4: "⭐ For grown-ups: rate Lalabuba" — the caller shows the parental gate
+  /// first. Null hides it (before the 3rd picture, already offered this
+  /// version, or an error/refusal this session).
+  final VoidCallback? onRateApp;
+
   const _CelebrationDialog({
     required this.l10n,
     required this.progress,
@@ -71,6 +87,9 @@ class _CelebrationDialog extends StatelessWidget {
     this.onChallenge,
     this.challengeLabel,
     this.tomorrowText,
+    this.adventLabel,
+    this.onAdvent,
+    this.onRateApp,
   });
 
   String _statsText() {
@@ -151,6 +170,18 @@ class _CelebrationDialog extends StatelessWidget {
                 ),
               ],
 
+              if (onAdvent != null && adventLabel != null) ...[
+                const SizedBox(height: 12),
+                _AdventButton(
+                  key: const ValueKey('celebration-advent'),
+                  label: adventLabel!,
+                  onTap: () {
+                    close();
+                    onAdvent!();
+                  },
+                ),
+              ],
+
               if (onRate != null) ...[
                 const SizedBox(height: 14),
                 _PictureRating(l10n: l10n, onRate: onRate!),
@@ -196,6 +227,22 @@ class _CelebrationDialog extends StatelessWidget {
                   ),
                 ],
               ),
+              if (onRateApp != null) ...[
+                const SizedBox(height: 8),
+                TextButton(
+                  key: const ValueKey('celebration-rate-app'),
+                  onPressed: () {
+                    close();
+                    onRateApp!();
+                  },
+                  child: Text(
+                    l10n.t('rateAppFinish'),
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.nunito(
+                        fontSize: 13, fontWeight: FontWeight.w700, color: cs.primary),
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
               TextButton(
                 onPressed: close,
@@ -208,6 +255,36 @@ class _CelebrationDialog extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AdventButton extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+  const _AdventButton({super.key, required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(50),
+        child: Ink(
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(colors: [Color(0xFF2E7D32), Color(0xFF1B5E20)]),
+            borderRadius: BorderRadius.circular(50),
+            boxShadow: const [BoxShadow(color: Color(0x592E7D32), blurRadius: 14, offset: Offset(0, 4))],
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: GoogleFonts.fredoka(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white),
           ),
         ),
       ),

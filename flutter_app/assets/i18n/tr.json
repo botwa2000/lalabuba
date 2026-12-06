@@ -544,5 +544,9 @@
   "dailyPicLabel": "Günün resmi",
   "dailyPicGo": "Boya",
   "tomorrowTeaser": "Yarın: {label} 🌙 Yarın görüşürüz!",
-  "tomorrowTeaserAdvent": "Yarın {n}. kapının arkasında: {label} 🌙"
+  "tomorrowTeaserAdvent": "Yarın {n}. kapının arkasında: {label} 🌙",
+  "adventBannerOpen": "{n}. kapıyı aç!",
+  "adventBannerDone": "{n}. kapı açık ✓",
+  "adventFinishBtn": "🎄 Bugünün kapısını aç",
+  "rateAppFinish": "⭐ Ebeveynler için: Lalabuba'yı değerlendir"
 }

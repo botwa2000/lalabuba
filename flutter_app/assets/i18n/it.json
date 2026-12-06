@@ -544,5 +544,9 @@
   "dailyPicLabel": "Il disegno di oggi",
   "dailyPicGo": "Colora",
   "tomorrowTeaser": "Domani: {label} 🌙 A domani!",
-  "tomorrowTeaserAdvent": "Domani dietro la porticina {n}: {label} 🌙"
+  "tomorrowTeaserAdvent": "Domani dietro la porticina {n}: {label} 🌙",
+  "adventBannerOpen": "Apri la porticina {n}!",
+  "adventBannerDone": "La porticina {n} è aperta ✓",
+  "adventFinishBtn": "🎄 Apri la porticina di oggi",
+  "rateAppFinish": "⭐ Per i genitori: valuta Lalabuba"
 }

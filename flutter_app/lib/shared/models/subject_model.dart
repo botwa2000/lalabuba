@@ -13,8 +13,10 @@ class Subject {
 
   factory Subject.fromJson(Map<String, dynamic> json) {
     final map = <String, String>{};
+    // Only label strings; flags such as "hands" (card pairing rule) are not labels.
     for (final k in json.keys) {
-      if (k != 'emoji') map[k] = json[k] as String;
+      final v = json[k];
+      if (k != 'emoji' && v is String) map[k] = v;
     }
     return Subject(
       en: json['en'] as String,
@@ -35,7 +37,8 @@ class SubjectAction {
   factory SubjectAction.fromJson(Map<String, dynamic> json) {
     final map = <String, String>{};
     for (final k in json.keys) {
-      map[k] = json[k] as String;
+      final v = json[k];
+      if (v is String) map[k] = v;
     }
     return SubjectAction(en: json['en'] as String, translations: map);
   }

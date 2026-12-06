@@ -165,7 +165,7 @@ final appRouter = GoRouter(
     GoRoute(
       path: Routes.advent,
       name: 'advent',
-      builder: (ctx, state) => const AdventScreen(),
+      builder: (ctx, state) => AdventScreen(from: state.uri.queryParameters['from']),
     ),
     GoRoute(
       path: Routes.challenge,

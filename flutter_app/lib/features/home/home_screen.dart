@@ -3,6 +3,7 @@
 // API for this pinned version; the v6 register() replacement adds global scope
 // lifecycle we don't need. Intentional until we bump the package major.
 // ignore_for_file: deprecated_member_use
+import '../advent/advent_home_card.dart';
 import '../advent/advent_screen.dart' show adventDay;
 import '../daily/daily_picture.dart' show DailyPictureCard;
 import 'package:flutter/material.dart';
@@ -295,6 +296,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // December: Advent calendar first, above the subject field.
+              if (adventDay(DateTime.now()) > 0) ...[
+                AdventHomeCard(l10n: l10n),
+                const SizedBox(height: 14),
+              ],
               // Text input — full panel width as a direct column child.
               // No Row/Expanded/Showcase nesting to avoid width-collapse bug.
               LalaShowcase(
@@ -344,10 +350,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ],
               _panelLabel('🌈', l10n.t('weekLabel'), cs),
               _buildWeekScenePill(context, cs, l10n),
-              if (adventDay(DateTime.now()) > 0) ...[
-                const SizedBox(height: 12),
-                _buildAdventPill(context, l10n),
-              ],
               const SizedBox(height: 12),
               const DailyPictureCard(),
               // Spacer pushes Draw + settings to the bottom — eliminates dead
@@ -485,6 +487,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                 ),
                 const SizedBox(height: 10),
+                // December: Advent calendar first (the subject field is the
+                // sticky bottom bar, so this is the top of the scroll content).
+                if (adventDay(DateTime.now()) > 0) ...[
+                  AdventHomeCard(l10n: l10n),
+                  const SizedBox(height: 12),
+                ],
                 _buildCollapsibleSettings(context, cs, l10n, settingsAsync.value, sub),
                 const SizedBox(height: 10),
                 homeAsync.whenOrNull(
@@ -498,10 +506,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 Align(
                     alignment: Alignment.centerLeft,
                     child: _buildWeekScenePill(context, cs, l10n)),
-                if (adventDay(DateTime.now()) > 0) ...[
-                  const SizedBox(height: 10),
-                  Align(alignment: Alignment.centerLeft, child: _buildAdventPill(context, l10n)),
-                ],
                 const SizedBox(height: 10),
                 ConstrainedBox(constraints: const BoxConstraints(maxWidth: 440), child: const DailyPictureCard()),
                 const SizedBox(height: 14),
@@ -554,6 +558,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // December: Advent calendar first.
+                      if (adventDay(DateTime.now()) > 0) ...[
+                        AdventHomeCard(l10n: l10n),
+                        const SizedBox(height: 10),
+                      ],
                       homeAsync.whenOrNull(
                             data: (home) => home.dailyChallenge != null
                                 ? _buildDailyPill(
@@ -561,10 +570,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 : const SizedBox.shrink(),
                           ) ??
                           const SizedBox.shrink(),
-                      if (adventDay(DateTime.now()) > 0) ...[
-                        const SizedBox(height: 10),
-                        _buildAdventPill(context, l10n),
-                      ],
                       const SizedBox(height: 10),
                       const DailyPictureCard(),
                       const SizedBox(height: 10),
@@ -797,47 +802,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   color: cs.onSecondaryContainer,
                 ),
               ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // Advent calendar (growth plan R1): 1 Dec – 6 Jan, shows today's door number.
-  Widget _buildAdventPill(BuildContext context, L10n l10n) {
-    final day = adventDay(DateTime.now());
-    if (day == 0) return const SizedBox.shrink();
-    return GestureDetector(
-      key: const ValueKey('advent-pill'),
-      onTap: () {
-        HapticFeedback.lightImpact();
-        context.pushNamed('advent');
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: const Color(0xFF26C281).withValues(alpha: 0.12),
-          border: Border.all(color: const Color(0xFF26C281), width: 2),
-          borderRadius: BorderRadius.circular(50),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('🎄', style: TextStyle(fontSize: 14)),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                l10n.t('adventPill'),
-                overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.nunito(fontWeight: FontWeight.w800, fontSize: 13),
-              ),
-            ),
-            const SizedBox(width: 6),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-              decoration: BoxDecoration(color: const Color(0xFFFF4757), borderRadius: BorderRadius.circular(50)),
-              child: Text('$day', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
             ),
           ],
         ),

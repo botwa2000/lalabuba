@@ -544,5 +544,9 @@
   "dailyPicLabel": "Le dessin du jour",
   "dailyPicGo": "Colorier",
   "tomorrowTeaser": "Demain : {label} 🌙 À demain !",
-  "tomorrowTeaserAdvent": "Demain derrière la porte {n} : {label} 🌙"
+  "tomorrowTeaserAdvent": "Demain derrière la porte {n} : {label} 🌙",
+  "adventBannerOpen": "Ouvre la porte {n} !",
+  "adventBannerDone": "La porte {n} est ouverte ✓",
+  "adventFinishBtn": "🎄 Ouvrir la porte du jour",
+  "rateAppFinish": "⭐ Pour les parents : noter Lalabuba"
 }

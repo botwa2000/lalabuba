@@ -45,7 +45,7 @@ class AnalyticsService {
   };
 
   /// Props forwarded with an event — small enums/numbers only, never the subject.
-  static const _allowedProps = {'difficulty', 'source', 'fatal', 'reason', 'cid', 'pct', 'mode', 'via', 'day', 'again'};
+  static const _allowedProps = {'difficulty', 'source', 'fatal', 'reason', 'cid', 'pct', 'mode', 'via', 'day', 'again', 'act'};
 
   static Future<void> init({bool enabled = true}) async {
     _enabled = enabled;

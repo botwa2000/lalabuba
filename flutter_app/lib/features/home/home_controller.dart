@@ -100,17 +100,19 @@ class HomeNotifier extends AsyncNotifier<HomeState> {
   Future<List<SubjectCard>> _loadCards() async {
     final raw = await rootBundle.loadString('assets/data/subjects.json');
     final json = jsonDecode(raw) as Map<String, dynamic>;
-    final subjects = (json['subjects'] as List)
-        .map((e) => Subject.fromJson(e as Map<String, dynamic>))
-        .toList();
-    final actions = (json['actions'] as List)
-        .map((e) => SubjectAction.fromJson(e as Map<String, dynamic>))
-        .toList();
+    final rawSubjects = (json['subjects'] as List).cast<Map<String, dynamic>>();
+    final rawActions = (json['actions'] as List).cast<Map<String, dynamic>>();
 
+    // Birds, fish and reptiles without hands ("hands": false) doing a hand
+    // action ("hands": true) get human hands drawn on — "owl baking cookies" was
+    // reported as inappropriate (content report #18). Those pairs are skipped;
+    // same rule on the web (public/js/data.js cardPairOk).
     final cards = <SubjectCard>[];
-    for (final s in subjects) {
-      for (final a in actions) {
-        cards.add(SubjectCard(subject: s, action: a));
+    for (final sj in rawSubjects) {
+      final s = Subject.fromJson(sj);
+      for (final aj in rawActions) {
+        if (!cardPairOk(sj, aj)) continue;
+        cards.add(SubjectCard(subject: s, action: SubjectAction.fromJson(aj)));
       }
     }
     cards.shuffle(_rng);
@@ -144,6 +146,11 @@ class HomeNotifier extends AsyncNotifier<HomeState> {
     }
   }
 }
+
+/// False for a subject marked `"hands": false` paired with an action marked
+/// `"hands": true` (assets/data/subjects.json). See [HomeNotifier._loadCards].
+bool cardPairOk(Map<String, dynamic> subject, Map<String, dynamic> action) =>
+    !(subject['hands'] == false && action['hands'] == true);
 
 final homeProvider =
     AsyncNotifierProvider<HomeNotifier, HomeState>(HomeNotifier.new);

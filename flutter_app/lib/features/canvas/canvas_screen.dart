@@ -47,6 +47,7 @@ import 'canvas_painter.dart';
 import 'narration_service.dart';
 import 'challenge_link.dart';
 import 'completion_celebration.dart';
+import '../advent/advent_screen.dart' show AdventStore, adventDay;
 import '../daily/daily_picture.dart';
 import 'first_fill_hint.dart';
 import 'challenge_strip.dart';
@@ -2441,9 +2442,24 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     final progress =
         ref.read(progressProvider).value ?? const Progress();
 
-    // Count toward store-review eligibility. Never prompts here — the child is
-    // the one celebrating (see ReviewPromptService).
-    unawaited(ReviewPromptService.instance.recordCompletion());
+    // Count toward store-review eligibility. The OS sheet never opens here —
+    // the child is the one celebrating. From the 3rd picture the finish card
+    // may offer "⭐ For grown-ups: rate Lalabuba" behind the parental gate (G4,
+    // once per app version; see ReviewPromptService).
+    await ReviewPromptService.instance.recordCompletion();
+    final offerRating = await ReviewPromptService.instance.offerOnFinish();
+
+    // December: "🎄 Open today's door" (or the calendar once it is open).
+    String? adventLabel;
+    final adventToday = adventDay(DateTime.now());
+    if (adventToday > 0) {
+      try {
+        final store = await AdventStore.load(DateTime.now());
+        adventLabel = store.opened.contains(adventToday)
+            ? '🎄 ${l10n.t('adventPill')}'
+            : l10n.t('adventFinishBtn');
+      } catch (_) {}
+    }
 
     // Fire-and-forget: sync completion to server so leaderboard stays current.
     try {
@@ -2494,6 +2510,22 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       context,
       l10n: l10n,
       tomorrowText: tomorrow,
+      adventLabel: adventLabel,
+      onAdvent: adventLabel == null
+          ? null
+          : () {
+              // Replace the finished picture: back from the calendar = home.
+              if (mounted && context.mounted) {
+                context.pushReplacementNamed('advent', queryParameters: {'from': 'finish'});
+              }
+            },
+      onRateApp: offerRating
+          ? () async {
+              if (!mounted || !context.mounted) return;
+              final ok = await showParentalGate(context, l10n);
+              if (ok) await ReviewPromptService.instance.rateFromFinish();
+            }
+          : null,
       progress: progress,
       newBadges: newBadges,
       onAgain: () {

@@ -544,5 +544,9 @@
   "dailyPicLabel": "今日之画",
   "dailyPicGo": "去涂色",
   "tomorrowTeaser": "明天：{label} 🌙 明天见！",
-  "tomorrowTeaserAdvent": "明天第 {n} 扇门后：{label} 🌙"
+  "tomorrowTeaserAdvent": "明天第 {n} 扇门后：{label} 🌙",
+  "adventBannerOpen": "打开第 {n} 扇门！",
+  "adventBannerDone": "第 {n} 扇门已打开 ✓",
+  "adventFinishBtn": "🎄 打开今天的门",
+  "rateAppFinish": "⭐ 家长专区：给 Lalabuba 评分"
 }

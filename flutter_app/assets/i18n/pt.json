@@ -544,5 +544,9 @@
   "dailyPicLabel": "O desenho de hoje",
   "dailyPicGo": "Pintar",
   "tomorrowTeaser": "Amanhã: {label} 🌙 Até amanhã!",
-  "tomorrowTeaserAdvent": "Amanhã atrás da portinha {n}: {label} 🌙"
+  "tomorrowTeaserAdvent": "Amanhã atrás da portinha {n}: {label} 🌙",
+  "adventBannerOpen": "Abra a portinha {n}!",
+  "adventBannerDone": "A portinha {n} está aberta ✓",
+  "adventFinishBtn": "🎄 Abrir a portinha de hoje",
+  "rateAppFinish": "⭐ Para adultos: avalie o Lalabuba"
 }

@@ -544,5 +544,9 @@
   "dailyPicLabel": "Картинка дня",
   "dailyPicGo": "Раскрасить",
   "tomorrowTeaser": "Завтра: {label} 🌙 До завтра!",
-  "tomorrowTeaserAdvent": "Завтра за дверцей {n}: {label} 🌙"
+  "tomorrowTeaserAdvent": "Завтра за дверцей {n}: {label} 🌙",
+  "adventBannerOpen": "Открой дверцу {n}!",
+  "adventBannerDone": "Дверца {n} открыта ✓",
+  "adventFinishBtn": "🎄 Открыть дверцу дня",
+  "rateAppFinish": "⭐ Для взрослых: оценить Lalabuba"
 }

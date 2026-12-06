@@ -34,7 +34,8 @@ not been declared — it is now. Typed drawing subjects are now kept 30 days.
 earlier day — on the website sent only with analytics consent; `source` = where the
 calendar was opened: home | panel | finish | page, added 2026-12-06), `teaser_click`,
 `gallery_resume`, `book_progress` (`count`), `app_banner` (`act` = shown | click |
-dismiss). Enum/number props only (server allow-list), same retention and IDs as
+dismiss), `review_prompt` / `review_store_open` from the finish-card rating offer
+(`act` = shown, `source` = finish; app 1.0.32+, added 2026-12-06). Enum/number props only (server allow-list), same retention and IDs as
 every usage event; no new data type, so no store-form change ("Product
 interaction" / "App interactions" already declared).
 
