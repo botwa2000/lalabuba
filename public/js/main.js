@@ -29,7 +29,7 @@ import { generatePage, requestGeneratedImage } from './generate.js';
 import { initDrawingTool, setPaintEndCallback, setStrokeEndCallback, updateDrawCanvasMode, creditDrawPenSticker } from './drawing.js';
 import { numberedCapFor, pickMeaningfulTargets, freeComplete, isCovered } from './completion-core.js';
 import { initShareHandlers, loadFromShare, challengeCid } from './share.js';
-import { initAdvent } from './advent.js';
+import { initAdvent, openAdvent, refreshAdventEntry, fillCelebrationAdvent } from './advent.js';
 import { initDailyPicture, refreshDailyPicture, fillCelebrationTeaser } from './daily-pic.js';
 import { initReportPicture } from './report.js';
 import { saveWip, deleteWip, renderWipStrip } from './wip.js';
@@ -499,6 +499,7 @@ function celebrate() {
   const statsEl = document.getElementById("celebration-stats");
   if (statsEl && progress) statsEl.textContent = t('celebStats', progress.totalCompleted, progress.streak);
   fillCelebrationTeaser(); // "Tomorrow: …" (growth plan R2)
+  fillCelebrationAdvent(); // "🎄 Open today's door" (December)
 
   const stickerEl = document.getElementById("celebration-sticker");
   if (stickerEl) {
@@ -1241,6 +1242,12 @@ document.getElementById("celebration-share").addEventListener("click", () => {
   if (shareBtn && !shareBtn.disabled) shareBtn.click();
 });
 
+// Advent (December): open the calendar from the finish card.
+document.getElementById("celebration-advent")?.addEventListener("click", () => {
+  closeCelebration();
+  openAdvent('finish');
+});
+
 // Print: reuse the existing print action.
 document.getElementById("celebration-print").addEventListener("click", () => {
   closeCelebration();
@@ -1360,6 +1367,7 @@ document.querySelectorAll('.lang-option').forEach(btn => {
     syncExtremeCard(); // its caption is set here, not by data-i18n
     refreshWeekScenePill(); // re-translate the scene-of-the-week pill
     refreshDailyPicture(); // today's picture + tomorrow's teaser in the new language
+    refreshAdventEntry(); // Advent banner line ("Open door 6!") in the new language
     syncCanvasNumbersBtn(); // re-sync after applyTranslations() resets data-i18n buttons
     langDropdown.hidden = true;
     langToggle.setAttribute('aria-expanded', 'false');

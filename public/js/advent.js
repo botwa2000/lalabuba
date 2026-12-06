@@ -8,6 +8,11 @@ import { t, getCurrentLang } from './i18n.js';
 
 const KEY = 'lb_advent';
 
+// Where the calendar was opened from (home banner, colouring-panel pill, finish
+// card, a topic/Christmas page link) — sent as advent_door's `source`, so each
+// placement's door opens can be compared (December placement, 2026-12-06).
+let entry = null;
+
 /** Pure: which day of Advent `d` (a Date, local time) is — 0 outside the season,
  *  1–24 in December, 24 from Christmas until 6 January. */
 export function adventDay(d) {
@@ -58,8 +63,10 @@ function recordDoor(door) {
   s.last = localIso(now);
   saveState(s);
   const props = { day: door.day };
+  if (entry) props.source = entry;
   if (consented()) props.again = again;
   window.lalaTrack?.('advent_door', props);
+  refreshAdventEntry();
 }
 
 /** Mark a door opened without counting it (opened via "today's picture", R2). */
@@ -70,6 +77,47 @@ export function markDoorOpened(day) {
   if (!s.opened.includes(day)) s.opened.push(day);
   s.last = localIso(now);
   saveState(s);
+  refreshAdventEntry();
+}
+
+/** Today's door: { day, opened } in season, else null. */
+export function todayDoor() {
+  const now = today();
+  const day = adventDay(now);
+  if (!day) return null;
+  const s = loadState();
+  return { day, opened: s.year === seasonYear(now) && s.opened.includes(day) };
+}
+
+/** Home banner + panel pill text for today (also after a door opens or the language changes). */
+export function refreshAdventEntry() {
+  const st = todayDoor();
+  const banner = document.getElementById('advent-banner');
+  if (banner) {
+    banner.hidden = !st;
+    if (st) {
+      const line = st.opened ? t('adventBannerDone', st.day) : t('adventBannerOpen', st.day);
+      document.getElementById('advent-banner-line').textContent = line;
+      document.getElementById('advent-banner-day').textContent = String(st.day);
+      banner.classList.toggle('done', st.opened);
+      banner.setAttribute('aria-label', `${t('adventPill')} · ${line}`);
+    }
+  }
+  const pill = document.getElementById('advent-pill');
+  if (pill) {
+    pill.hidden = !st;
+    const dEl = document.getElementById('advent-pill-day');
+    if (dEl && st) dEl.textContent = String(st.day);
+  }
+}
+
+/** Finish card: "🎄 Open today's door" (or the calendar once today's door is open). */
+export function fillCelebrationAdvent() {
+  const btn = document.getElementById('celebration-advent');
+  if (!btn) return;
+  const st = todayDoor();
+  btn.hidden = !st;
+  if (st) btn.textContent = st.opened ? `🎄 ${t('adventPill')}` : t('adventFinishBtn');
 }
 
 function openPicture(door) {
@@ -137,27 +185,24 @@ async function render() {
   }
 }
 
-export async function openAdvent() {
+export async function openAdvent(from = null) {
   const m = document.getElementById('advent-modal');
   if (!m) return;
+  entry = from;
   m.classList.remove('hidden');
   m.setAttribute('aria-hidden', 'false');
   await render();
 }
 
 export function initAdvent() {
-  const pill = document.getElementById('advent-pill');
   const dayNow = adventDay(today());
-  if (pill) {
-    pill.hidden = !dayNow;
-    const dEl = document.getElementById('advent-pill-day');
-    if (dEl) dEl.textContent = String(dayNow);
-    pill.addEventListener('click', () => openAdvent());
-  }
+  refreshAdventEntry();
+  document.getElementById('advent-pill')?.addEventListener('click', () => openAdvent('panel'));
+  document.getElementById('advent-banner')?.addEventListener('click', () => openAdvent('home'));
   document.getElementById('close-advent-modal')?.addEventListener('click', closeModal);
   const m = document.getElementById('advent-modal');
   m?.addEventListener('click', (e) => { if (e.target === m) closeModal(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && m && !m.classList.contains('hidden')) closeModal(); });
   // Links from Christmas and Advent pages: /?advent=1
-  if (dayNow && new URLSearchParams(location.search).get('advent') === '1') openAdvent();
+  if (dayNow && new URLSearchParams(location.search).get('advent') === '1') openAdvent('page');
 }

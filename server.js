@@ -263,8 +263,8 @@ function gallerySection(topicImages, meta, t, pageCtx = {}) {
     ? leadPicture.sectionHtml(pageCtx.lang, pageCtx.topic, topicImages, { basePath: pageCtx.basePath, colorHref: landing.colorHref, esc: landing.esc, pictureSize: imageNames.pictureSize })
     : { html: "", lead: null };
   const leadSlug = leadBlock.lead?.entry.slug;
-  const adventLink = pageCtx.lang && pageCtx.topic ? require("./lib/advent").linkHtml(pageCtx.lang, pageCtx.topic) : "";
-  let html = `${leadBlock.html}${adventLink}<section class="lp-section gallery-section">
+  // The Advent link now sits in the page header (advent.withHeroLink), not here.
+  let html = `${leadBlock.html}<section class="lp-section gallery-section">
     <h2 class="section-heading">${title}</h2>
     <p class="section-sub">${subtitle}</p>`;
   let n = leadBlock.html ? 1 : 0;
@@ -439,6 +439,7 @@ async function serveTopicPageWithGallery(res, topic) {
   enhanced = fillTopicMarkers(enhanced, "en", topic);
   if (meta.season === "christmas") enhanced = printables.withPackBanner(enhanced, "en");
   if (hasAny) enhanced = withTopicImageMeta(enhanced, "en", topic, topicImages);
+  enhanced = require("./lib/advent").withHeroLink(enhanced, "en");
 
   serveHtml(res, enhanced);
 }
@@ -528,6 +529,7 @@ function serveDeTopicPageBySlug(res, deSlug) {
     );
   }
   if (enTopic && gallery.TOPIC_META[enTopic]?.season === "christmas") enhanced = printables.withPackBanner(enhanced, "de");
+  enhanced = require("./lib/advent").withHeroLink(enhanced, "de");
   return serveHtml(res, enhanced);
 }
 
@@ -989,7 +991,8 @@ ${buildNav({ lang, breadcrumbs: [{ href: `/${root}/`, label: t.hubH1 ? t.hubH1.s
 </html>`;
   const first = landing.firstPicture(topicImages);
   const withImages = hasAny ? withTopicImageMeta(html, lang, enTopic, topicImages) : html;
-  const page = gallery.TOPIC_META[enTopic].season === "christmas" ? printables.withPackBanner(withImages, lang) : withImages;
+  const withPack = gallery.TOPIC_META[enTopic].season === "christmas" ? printables.withPackBanner(withImages, lang) : withImages;
+  const page = require("./lib/advent").withHeroLink(withPack, lang);
   serveHtml(res, first ? landing.retargetHeroCta(page, landing.colorHref(first.entry, first.difficulty), landing.strings(lang).colorNow) : page);
 }
 

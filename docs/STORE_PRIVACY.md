@@ -31,7 +31,8 @@ not been declared — it is now. Typed drawing subjects are now kept 30 days.
 
 **Lever events (2026-12-04, growth plan M3; web now, apps from the build that ships each lever):**
 `daily_open`, `advent_door` (`day` 1–24, `again` = this device opened a door on an
-earlier day — on the website sent only with analytics consent), `teaser_click`,
+earlier day — on the website sent only with analytics consent; `source` = where the
+calendar was opened: home | panel | finish | page, added 2026-12-06), `teaser_click`,
 `gallery_resume`, `book_progress` (`count`), `app_banner` (`act` = shown | click |
 dismiss). Enum/number props only (server allow-list), same retention and IDs as
 every usage event; no new data type, so no store-form change ("Product

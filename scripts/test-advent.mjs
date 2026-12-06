@@ -29,6 +29,18 @@ ok("page link only on Christmas topics, only 1 Dec – 6 Jan", () => {
   assert.strictEqual(advent.linkHtml("en", "santa", jan7), "");
   for (const l of LANGS) assert.ok(advent.LINK_TEXT[l], l);
 });
+ok("header link: inside .lp-hero-inner on any topic page, 1 Dec – 6 Jan, once", () => {
+  const dec = new Date("2026-12-06T12:00:00Z"), jan7 = new Date("2027-01-07T12:00:00Z");
+  const page = `<body><div class="lp-hero">\n  <div class="lp-hero-inner">\n    <h1>Araba</h1>\n    <a href="/?s=1&q=car&d=easy" class="lp-cta">Boya</a>\n  </div>\n</div>\n<div class="legal-content lp-wide">x</div></body>`;
+  const out = advent.withHeroLink(page, "tr", dec);
+  const hero = out.slice(out.indexOf('<div class="lp-hero-inner"'), out.indexOf('<div class="legal-content'));
+  assert.ok(hero.includes('href="/?advent=1"') && hero.includes("Advent Takvimi"), "link in the header");
+  assert.ok(hero.indexOf('class="lp-cta"') < hero.indexOf("lp-advent-hero"), "under the main button");
+  assert.ok(/lp-advent-hero[\s\S]*<\/div>\n<\/div>\n<div class="legal-content/.test(out), "inner + outer hero divs still close");
+  assert.strictEqual(advent.withHeroLink(out, "tr", dec), out, "not added twice");
+  assert.strictEqual(advent.withHeroLink(page, "tr", jan7), page, "off after 6 Jan");
+  assert.strictEqual(advent.withHeroLink("<p>no hero</p>", "en", dec), "<p>no hero</p>");
+});
 
 // adventDay is pure; the module's i18n import needs a browser-ish global.
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };

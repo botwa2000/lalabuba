@@ -1159,6 +1159,76 @@
    "Adventskalender" is one unbreakable word, so it gets smaller there. */
 .app:not(.app-hero) .config-panel .advent-pill { gap: 4px; padding: 5px 10px; font-size: .8rem; }
 
+/* Advent banner (December placement, 2026-12-06): first on the home screen,
+   directly above the search bar (order in layout.css). A direct child of the
+   hero's flex column (.panel-inner), full width up to 560px. Hero state only:
+   in colouring state the small pill in the panel stays the entry, and in hero
+   state the pill hides so the calendar isn't offered twice. Long words
+   ("Adventskalender", "Kalendarz adwentowy") wrap inside .advent-banner-text. */
+.advent-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 560px;
+  margin: 4px auto 16px;
+  padding: 10px 14px;
+  border: 2px solid #2e7d32;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #e8f5e9, #fff8e1);
+  box-shadow: 0 4px 14px rgba(46,125,50,.18);
+  color: #1b3d1f;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform .15s, box-shadow .15s;
+}
+.advent-banner[hidden] { display: none; }
+.advent-banner:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(46,125,50,.28); }
+.advent-banner-tree { flex: 0 0 auto; font-size: 2rem; line-height: 1; }
+.advent-banner-text { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; }
+.advent-banner-text small { font-size: .78rem; font-weight: 700; color: #2e7d32; overflow-wrap: break-word; hyphens: auto; }
+.advent-banner-text b { font-family: var(--ff-brand); font-size: 1.1rem; font-weight: 800; overflow-wrap: break-word; hyphens: auto; }
+.advent-banner-day {
+  flex: 0 0 auto;
+  min-width: 2.2em;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: var(--red);
+  color: #fff;
+  font-family: var(--ff-brand);
+  font-size: 1.15rem;
+  font-weight: 800;
+  text-align: center;
+}
+.advent-banner-day:empty { display: none; }
+.advent-banner.done .advent-banner-day { background: #2e7d32; }
+.app:not(.app-hero) .advent-banner { display: none; }
+.app.app-hero .hero-section .advent-pill { display: none; }
+
+/* Finish card: "🎄 Open today's door" under the "tomorrow" line (Advent only). */
+.celebration-advent {
+  display: inline-block;
+  max-width: 100%;
+  margin-top: 12px;
+  padding: 11px 22px;
+  border: none;
+  border-radius: 50px;
+  background: linear-gradient(135deg, #2e7d32, #1b5e20);
+  color: #fff;
+  font-family: var(--ff-brand);
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: normal;
+  min-height: 44px;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 4px 14px rgba(46,125,50,.35);
+}
+.celebration-advent[hidden] { display: none; }
+
 /* ─── Today's picture + tomorrow's teaser (growth plan R2) ───────────────────
    Lives in .hero-section: centred above the cards in hero state, and inside the
    config panel (200px in landscape) in colouring state, where it compacts.

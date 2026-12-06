@@ -143,22 +143,22 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/css/tokens.css?v=417" />
-  <link rel="stylesheet" href="/css/header.css?v=417" />
-  <link rel="stylesheet" href="/css/hero.css?v=417" />
-  <link rel="stylesheet" href="/css/generator.css?v=417" />
-  <link rel="stylesheet" href="/css/layout.css?v=417" />
-  <link rel="stylesheet" href="/css/workspace.css?v=417" />
-  <link rel="stylesheet" href="/css/palette.css?v=417" />
-  <link rel="stylesheet" href="/css/modals.css?v=417" />
-  <link rel="stylesheet" href="/css/footer.css?v=417" />
-  <link rel="stylesheet" href="/css/print.css?v=417" />
-  <link rel="stylesheet" href="/css/cookies.css?v=417" />
-  <link rel="stylesheet" href="/css/onboarding.css?v=417" />
-  <link rel="stylesheet" href="/css/community.css?v=417" />
-  <link rel="stylesheet" href="/css/account.css?v=417" />
-  <script src="/js/cookies.js?v=417"></script>
-  <script src="/js/t.js?v=417" defer></script>
+  <link rel="stylesheet" href="/css/tokens.css?v=418" />
+  <link rel="stylesheet" href="/css/header.css?v=418" />
+  <link rel="stylesheet" href="/css/hero.css?v=418" />
+  <link rel="stylesheet" href="/css/generator.css?v=418" />
+  <link rel="stylesheet" href="/css/layout.css?v=418" />
+  <link rel="stylesheet" href="/css/workspace.css?v=418" />
+  <link rel="stylesheet" href="/css/palette.css?v=418" />
+  <link rel="stylesheet" href="/css/modals.css?v=418" />
+  <link rel="stylesheet" href="/css/footer.css?v=418" />
+  <link rel="stylesheet" href="/css/print.css?v=418" />
+  <link rel="stylesheet" href="/css/cookies.css?v=418" />
+  <link rel="stylesheet" href="/css/onboarding.css?v=418" />
+  <link rel="stylesheet" href="/css/community.css?v=418" />
+  <link rel="stylesheet" href="/css/account.css?v=418" />
+  <script src="/js/cookies.js?v=418"></script>
+  <script src="/js/t.js?v=418" defer></script>
 </head>
 <body>
   <div class="app app-hero">
@@ -243,6 +243,17 @@
           <!-- Hero heading — visible only in hero (landing) state -->
           <h2 class="hero-draw-heading" data-i18n="heroHeading">What should we draw today? ✨</h2>
           <p class="hero-sub-heading" data-i18n="heroSub">Draw it · Color it · Love it 🌈 — type anything, AI draws it for you!</p>
+
+          <!-- Advent calendar first on the home screen (1 Dec – 6 Jan), above the
+               search bar; hero state only. Filled by advent.js. -->
+          <button id="advent-banner" class="advent-banner" type="button" hidden>
+            <span class="advent-banner-tree" aria-hidden="true">🎄</span>
+            <span class="advent-banner-text">
+              <small data-i18n="adventPill">Advent calendar</small>
+              <b id="advent-banner-line"></b>
+            </span>
+            <span id="advent-banner-day" class="advent-banner-day" aria-hidden="true"></span>
+          </button>
 
           <!-- Hero: tagline + daily word + suggestion cards -->
           <section class="hero-section">
@@ -709,6 +720,8 @@
       <p id="celebration-journal" class="celebration-journal"></p>
       <p id="celebration-stats" class="celebration-stats"></p>
       <p id="celebration-tomorrow" class="celebration-tomorrow" hidden></p>
+      <!-- Advent (1 Dec – 6 Jan): "Open today's door" → the calendar (advent.js) -->
+      <button id="celebration-advent" type="button" class="celebration-advent" hidden></button>
 
       <!-- Picture rating (😍/🙂/😕) → POST /api/feedback kind=picture (js/feedback.js) -->
       <div id="celebration-rate" class="celebration-rate">
@@ -981,8 +994,8 @@
 
   <!-- Safety net: if the main module throws before it can hide the splash screen,
        hide it here so the app never appears permanently frozen on native. -->
-  <script type="module" src="/js/main.js?v=417"></script>
-  <script type="module" src="/js/community.js?v=417"></script>
+  <script type="module" src="/js/main.js?v=418"></script>
+  <script type="module" src="/js/community.js?v=418"></script>
 
   <!-- Family members modal -->
   <div id="family-modal" class="family-modal hidden" aria-hidden="true" role="dialog" aria-labelledby="family-modal-title">
@@ -1091,7 +1104,7 @@
   <!-- Account modal (content rendered by account.js) -->
   <div id="account-modal" role="dialog" aria-modal="true" aria-label="Account" hidden></div>
 
-  <script type="module" src="/js/account.js?v=417"></script>
+  <script type="module" src="/js/account.js?v=418"></script>
 </body>
 </html>
 

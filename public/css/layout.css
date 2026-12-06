@@ -364,6 +364,9 @@
 }
 .app.app-hero .hero-draw-heading { order: 1; }
 .app.app-hero .hero-sub-heading  { order: 2; }
+/* Advent banner (December): same order as the form but earlier in the DOM, so it
+   sits between the headings and the search bar. Hidden outside hero state. */
+.app.app-hero .advent-banner     { order: 3; }
 .app.app-hero .generator-section { order: 3; }
 .app.app-hero .hero-section      { order: 4; }
 /* Secondary hero content goes AFTER the draw form. Without an explicit order
