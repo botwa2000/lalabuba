@@ -14,14 +14,33 @@ const seasonal = gallery.TOPICS.filter(id => gallery.TOPIC_META[id].seasonal);
 const links = (html) => [...html.matchAll(/<a href="([^"]+)" class="lp-related-card">/g)].map(m => m[1]);
 const names = (html) => [...html.matchAll(/lp-rel-emoji">[^<]*<\/span> ([^<]+)</g)].map(m => m[1]);
 
-// German lists every topic, seasonal included, by its German name, at /de/ URLs.
-const de = nav.topicNavSection("de", "butterfly");
+// Hubs/daily pages (no current topic): German lists every topic, seasonal included,
+// by its German name, at /de/ URLs.
+const de = nav.topicNavSection("de");
 assert.strictEqual(names(de).length, gallery.TOPICS.length);
 assert.ok(names(de).includes("Schmetterling") && names(de).includes("Auto") && names(de).includes("Weihnachten"));
 assert.ok(!names(de).includes("Butterfly"), "German nav must not show English names");
 assert.ok(links(de).every(u => u.startsWith("/de/ausmalbilder/")));
-assert.match(de, /<span class="lp-related-card" aria-current="page"><span class="lp-rel-emoji">🦋<\/span> Schmetterling</);
-assert.ok(!links(de).includes("/de/ausmalbilder/schmetterling/"), "current topic is not a link");
+
+// Topic + picture pages (L15): 4–6 related topics from the same theme + the hub link,
+// never the current topic, only pages that exist in that language.
+const deRel = nav.topicNavSection("de", "butterfly");
+assert.ok(deRel.includes("lp-related-topics") && deRel.includes('href="/de/ausmalbilder/" class="lp-related-card lp-related-all"'));
+assert.ok(!links(deRel).includes("/de/ausmalbilder/schmetterling/"), "current topic is not a link");
+assert.ok(names(deRel).includes("Marienkäfer"), "butterfly → ladybug (same theme)");
+for (const lang of nav.PAGE_LANGS) {
+  const avail = nav.topicsForLang(lang);
+  const urls = new Set(avail.map(t => t.url));
+  const inbound = new Map();
+  for (const t of avail) {
+    const rel = links(nav.topicNavSection(lang, t.id));
+    assert.ok(rel.length >= 4 && rel.length <= 6, `${lang} ${t.id}: ${rel.length} related`);
+    assert.ok(rel.every(u => urls.has(u) && u !== t.url), `${lang} ${t.id}: related link to a missing page or itself`);
+    for (const u of rel) inbound.set(u, (inbound.get(u) || 0) + 1);
+  }
+  const never = avail.filter(t => !inbound.get(t.url)).map(t => t.id);
+  assert.deepStrictEqual(never, [], `${lang}: topics no related section links to`);
+}
 
 // Every other language: evergreen topics + the Christmas & winter topics
 // (lib/seasonal-topics.js); Nikolaus and the school topics stay German-only.

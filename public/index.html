@@ -143,22 +143,22 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/css/tokens.css?v=419" />
-  <link rel="stylesheet" href="/css/header.css?v=419" />
-  <link rel="stylesheet" href="/css/hero.css?v=419" />
-  <link rel="stylesheet" href="/css/generator.css?v=419" />
-  <link rel="stylesheet" href="/css/layout.css?v=419" />
-  <link rel="stylesheet" href="/css/workspace.css?v=419" />
-  <link rel="stylesheet" href="/css/palette.css?v=419" />
-  <link rel="stylesheet" href="/css/modals.css?v=419" />
-  <link rel="stylesheet" href="/css/footer.css?v=419" />
-  <link rel="stylesheet" href="/css/print.css?v=419" />
-  <link rel="stylesheet" href="/css/cookies.css?v=419" />
-  <link rel="stylesheet" href="/css/onboarding.css?v=419" />
-  <link rel="stylesheet" href="/css/community.css?v=419" />
-  <link rel="stylesheet" href="/css/account.css?v=419" />
-  <script src="/js/cookies.js?v=419"></script>
-  <script src="/js/t.js?v=419" defer></script>
+  <link rel="stylesheet" href="/css/tokens.css?v=420" />
+  <link rel="stylesheet" href="/css/header.css?v=420" />
+  <link rel="stylesheet" href="/css/hero.css?v=420" />
+  <link rel="stylesheet" href="/css/generator.css?v=420" />
+  <link rel="stylesheet" href="/css/layout.css?v=420" />
+  <link rel="stylesheet" href="/css/workspace.css?v=420" />
+  <link rel="stylesheet" href="/css/palette.css?v=420" />
+  <link rel="stylesheet" href="/css/modals.css?v=420" />
+  <link rel="stylesheet" href="/css/footer.css?v=420" />
+  <link rel="stylesheet" href="/css/print.css?v=420" />
+  <link rel="stylesheet" href="/css/cookies.css?v=420" />
+  <link rel="stylesheet" href="/css/onboarding.css?v=420" />
+  <link rel="stylesheet" href="/css/community.css?v=420" />
+  <link rel="stylesheet" href="/css/account.css?v=420" />
+  <script src="/js/cookies.js?v=420"></script>
+  <script src="/js/t.js?v=420" defer></script>
 </head>
 <body>
   <div class="app app-hero">
@@ -671,6 +671,21 @@
         <span>·</span>
         <a href="/en/community" data-i18n="footerCommunity" data-lang-page="community">Community</a>
       </nav>
+      <!-- L15: every language hub one click from home (search engines reach each topic in 2 clicks, each picture in 3). Labels are in their own language on purpose. -->
+      <nav class="footer-nav footer-langs" aria-label="Coloring pages in 12 languages">
+        <a href="/en/coloring-pages/" lang="en" hreflang="en">Coloring Pages</a>
+        <a href="/de/ausmalbilder/" lang="de" hreflang="de">Ausmalbilder</a>
+        <a href="/pages-a-colorier/" lang="fr" hreflang="fr">Coloriages</a>
+        <a href="/paginas-para-colorear/" lang="es" hreflang="es">Dibujos para colorear</a>
+        <a href="/paginas-para-colorir/" lang="pt" hreflang="pt">Desenhos para colorir</a>
+        <a href="/raskraski/" lang="ru" hreflang="ru">Раскраски</a>
+        <a href="/disegni-da-colorare/" lang="it" hreflang="it">Disegni da colorare</a>
+        <a href="/kleurplaten/" lang="nl" hreflang="nl">Kleurplaten</a>
+        <a href="/kolorowanki/" lang="pl" hreflang="pl">Kolorowanki</a>
+        <a href="/boyama-sayfalari/" lang="tr" hreflang="tr">Boyama sayfaları</a>
+        <a href="/zhuose-ye/" lang="zh-Hans" hreflang="zh-Hans">涂色页</a>
+        <a href="/rang-bharane-ke-chitra/" lang="hi" hreflang="hi">रंग भरने के चित्र</a>
+      </nav>
       <div class="footer-social">
         <span class="footer-social-lbl" data-i18n="footerFollow">Follow us</span>
         <a href="https://www.instagram.com/lalabuba.ai/" class="social-link social-ig" target="_blank" rel="noopener noreferrer" aria-label="Lalabuba on Instagram">
@@ -994,8 +1009,8 @@
 
   <!-- Safety net: if the main module throws before it can hide the splash screen,
        hide it here so the app never appears permanently frozen on native. -->
-  <script type="module" src="/js/main.js?v=419"></script>
-  <script type="module" src="/js/community.js?v=419"></script>
+  <script type="module" src="/js/main.js?v=420"></script>
+  <script type="module" src="/js/community.js?v=420"></script>
 
   <!-- Family members modal -->
   <div id="family-modal" class="family-modal hidden" aria-hidden="true" role="dialog" aria-labelledby="family-modal-title">
@@ -1104,7 +1119,7 @@
   <!-- Account modal (content rendered by account.js) -->
   <div id="account-modal" role="dialog" aria-modal="true" aria-label="Account" hidden></div>
 
-  <script type="module" src="/js/account.js?v=419"></script>
+  <script type="module" src="/js/account.js?v=420"></script>
 </body>
 </html>
 

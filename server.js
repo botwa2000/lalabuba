@@ -648,7 +648,12 @@ function serveIndividualImagePage(res, lang, topic, imageSlug) {
     : i18nCfg ? { ...i18n.topicT(i18nCfg.t, topic), subjectLabel: (s) => gallery.subjectLabel(lang, s) }
     : null;
   const allImages = ["easy","medium","hard"].flatMap(d => (topicImages[d]||[]).map(e => ({...e,difficulty:d})));
-  const related   = allImages.filter(e => e.slug !== imageSlug).slice(0, 4);
+  // Siblings (L15): the next 4 pictures of the topic, wrapping around, so every picture
+  // page gets links from 4 siblings (was: always the first 4 → the rest only from the topic page).
+  const at        = allImages.findIndex(e => e.slug === imageSlug);
+  const related   = allImages.length > 1
+    ? Array.from({ length: Math.min(4, allImages.length - 1) }, (_, k) => allImages[(at + 1 + k) % allImages.length])
+    : [];
   const relatedHtml = related.length ? `
   <section class="lp-section gallery-section">
     <h2 class="section-heading">${moreLabel}</h2>
@@ -683,7 +688,7 @@ ${hreflangLines.join('\n')}
   <script type="application/ld+json">${jsonLd}</script>
 </head>
 <body>
-${buildNav({ lang: htmlLang, breadcrumbs: [
+${buildNav({ lang, breadcrumbs: [
   { href: hubHref, label: hubLabel },
   { href: topicPath, label: topicName },
   { label: subjectTitle },
@@ -716,7 +721,7 @@ ${buildNav({ lang: htmlLang, breadcrumbs: [
   <span class="sep">·</span>
   <a href="/privacy">Privacy</a>
   <span class="sep">·</span>
-  <a href="/imprint">Imprint</a>
+  <a href="/impressum">Imprint</a>
 </footer>
 </body>
 </html>`;
@@ -1613,7 +1618,15 @@ const server = http.createServer(async (req, res) => {
   // page GETs get a fast 503 + Retry-After so drawings and /api/health still answer.
   if (loadGuard.shouldShed(req)) return loadGuard.sendShed(res);
 
-  // Sitemap: built from the live picture library (lib/sitemap.js).
+  // Sitemaps: built from the live picture library (lib/sitemap.js). /sitemap.xml and
+  // /sitemap-images.xml are indexes; the per-language files live under /sitemaps/.
+  const smChild = /^\/sitemaps\/((?:pages|images)-[a-z]{2}\.xml)$/.exec(p);
+  if (smChild && (req.method === "GET" || req.method === "HEAD")) {
+    const xml = require("./lib/sitemap").childSitemapXml(smChild[1]);
+    if (!xml) return sendJson(res, 404, { error: "Not found" });
+    res.writeHead(200, { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" });
+    return res.end(req.method === "HEAD" ? undefined : xml);
+  }
   if (p === "/sitemap.xml" && (req.method === "GET" || req.method === "HEAD")) {
     res.writeHead(200, { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" });
     return res.end(req.method === "HEAD" ? undefined : require("./lib/sitemap").sitemapXml());

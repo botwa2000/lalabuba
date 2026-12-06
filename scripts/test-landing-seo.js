@@ -83,6 +83,38 @@ t("sitemap is well-formed, keeps the static pages, has no duplicates", () => {
   assert.strictEqual((xml.match(/<url>/g) || []).length, (xml.match(/<\/url>/g) || []).length);
 });
 
+t("sitemap index: one page + one image sitemap per language, each page once, truthful lastmod (L15)", () => {
+  const sm = require("../lib/sitemap");
+  const idx = sm.sitemapXml();
+  assert(idx.includes("<sitemapindex"));
+  const children = [...idx.matchAll(/<loc>https:\/\/lalabuba\.com(\/sitemaps\/[^<]+)<\/loc>/g)].map(m => m[1]);
+  assert.strictEqual(children.filter(c => c.includes("/pages-")).length, 12, "12 page sitemaps");
+  assert.strictEqual(children.filter(c => c.includes("/images-")).length, 12, "12 image sitemaps");
+  assert(sm.imageSitemapXml().includes("<sitemapindex") && !sm.imageSitemapXml().includes("/pages-"));
+  const seen = new Map();
+  for (const c of children) {
+    const xml = sm.childSitemapXml(c.replace("/sitemaps/", ""));
+    assert(xml && xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>'), c);
+    if (!c.includes("/pages-")) continue;
+    for (const m of xml.matchAll(/<url><loc>([^<]+)<\/loc>(?:<lastmod>([^<]+)<\/lastmod>)?/g)) {
+      assert(!seen.has(m[1]), `${m[1]} in ${c} and ${seen.get(m[1])}`);
+      seen.set(m[1], c);
+      if (m[2]) assert(/^\d{4}-\d{2}-\d{2}$/.test(m[2]) && m[2] <= new Date().toISOString().slice(0, 10), `${m[1]} lastmod ${m[2]}`);
+    }
+  }
+  assert.strictEqual(seen.size, sm.sitemapUrls().length);
+  assert.strictEqual(seen.get("https://lalabuba.com/boyama-sayfalari/"), "/sitemaps/pages-tr.xml");
+  assert.strictEqual(seen.get("https://lalabuba.com/de/ausmalbilder/"), "/sitemaps/pages-de.xml");
+  // A hub is never older than its newest topic page.
+  const lm = (lang, loc) => {
+    const xml = sm.childSitemapXml(`pages-${lang}.xml`);
+    const at = xml.indexOf(`<loc>${loc}</loc><lastmod>`);
+    return at < 0 ? null : xml.slice(at).match(/<lastmod>([^<]+)/)[1];
+  };
+  const hub = lm("en", "https://lalabuba.com/en/coloring-pages/");
+  assert(hub && hub >= lm("en", "https://lalabuba.com/en/coloring-pages/cat/"), "hub lastmod >= topic lastmod");
+});
+
 t("printable pack: 12 languages, own URLs, files, labels, banner, sitemap, event", () => {
   const fs = require("fs");
   const path = require("path");

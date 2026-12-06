@@ -80,7 +80,8 @@ const BRANDS = new Set(["App Store", "Google Play", "WhatsApp", "Lalabuba 🎨 �
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8").replace(/<(script|style)\b[\s\S]*?<\/\1>/g, "");
   for (const m of html.matchAll(/<([a-zA-Z0-9]+)([^>]*)>([^<]*\p{L}{3,}[^<]*)</gu)) {
     const [, tag, attrs, raw] = m, text = raw.trim();
-    if (!text || /data-i18n=/.test(attrs) || ["title", "option"].includes(tag) || BRANDS.has(text)) continue;
+    // lang="…" marks text that is deliberately in that language (footer hub links, L15).
+    if (!text || /data-i18n=/.test(attrs) || /\slang="/.test(attrs) || ["title", "option"].includes(tag) || BRANDS.has(text)) continue;
     const id = (attrs.match(/\bid="([^"]+)"/) || [])[1];
     if (id && SET_BY_JS[id]) continue;
     problems.push(`index.html: untranslated visible text <${tag}${id ? "#" + id : ""}> "${text.slice(0, 50)}"`);

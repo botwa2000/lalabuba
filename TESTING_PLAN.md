@@ -14,6 +14,17 @@ node scripts/screenshot-qa.js https://lalabuba.com
 ```
 Screenshots: `public/mockups/` — READ every PNG before declaring done. Delete after review.
 
+### 1.1b 🔴 Link-graph audit (run after any change to hubs, topic/picture pages, nav, footer or sitemaps — L15)
+Local server with the prod picture library (copy prod `data/gallery.json` in, restore `{}` after), then:
+```bash
+node scripts/link-audit.js http://127.0.0.1:<port> --concurrency=8
+```
+Must exit 0: no orphans (sitemap pages the crawl from `/` never reaches), nothing deeper than 3 clicks
+(home → hub → topic → picture), breadcrumbs (BreadcrumbList + visible trail) on every non-home page,
+no broken links. Only follows links Google follows (no `nofollow`, no `?query`, no `/print`). Don't run it
+against production (~10k requests). Sitemaps: `/sitemap.xml` = index of `/sitemaps/pages-<lang>.xml` +
+`/sitemaps/images-<lang>.xml`; bump `PAGE_CHANGED` in `lib/sitemap.js` when a page kind's layout/links change.
+
 ### 1.2 Manual browser QA
 - Primary: Chrome desktop + Chrome Android (real device or emulator)
 - Required: Firefox desktop, Safari mobile (via BrowserStack or physical device)

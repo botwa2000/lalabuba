@@ -85,6 +85,14 @@
   text-decoration: none;
 }
 .footer-nav a:hover { text-decoration: underline; }
+/* L15: the 12 language hubs, one quieter row under the site nav (wraps at 375 px). */
+.footer-nav.footer-langs {
+  gap: 4px 12px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  max-width: 640px;
+  margin: 0 auto;
+}
 
 
 /* ─── App Store badge ────────────────────────────────────────────────────── */
