@@ -1620,20 +1620,20 @@ const server = http.createServer(async (req, res) => {
 
   // Sitemaps: built from the live picture library (lib/sitemap.js). /sitemap.xml and
   // /sitemap-images.xml are indexes; the per-language files live under /sitemaps/.
+  // Built in a worker thread (a build is ~17 MB and held the loop ~1.2 s inline).
   const smChild = /^\/sitemaps\/((?:pages|images)-[a-z]{2}\.xml)$/.exec(p);
-  if (smChild && (req.method === "GET" || req.method === "HEAD")) {
-    const xml = require("./lib/sitemap").childSitemapXml(smChild[1]);
+  if ((smChild || p === "/sitemap.xml" || p === "/sitemap-images.xml") && (req.method === "GET" || req.method === "HEAD")) {
+    let sm;
+    try { sm = await require("./lib/sitemap").getSitemaps(); }
+    catch (err) {
+      console.error("[sitemap] build failed:", err.message);
+      res.writeHead(503, { "Content-Type": "text/plain; charset=utf-8", "Retry-After": "60", "Cache-Control": "no-store" });
+      return res.end("Sitemap temporarily unavailable.");
+    }
+    const xml = smChild ? sm.files[smChild[1]] : p === "/sitemap.xml" ? sm.index : sm.imageIndex;
     if (!xml) return sendJson(res, 404, { error: "Not found" });
     res.writeHead(200, { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" });
     return res.end(req.method === "HEAD" ? undefined : xml);
-  }
-  if (p === "/sitemap.xml" && (req.method === "GET" || req.method === "HEAD")) {
-    res.writeHead(200, { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" });
-    return res.end(req.method === "HEAD" ? undefined : require("./lib/sitemap").sitemapXml());
-  }
-  if (p === "/sitemap-images.xml" && (req.method === "GET" || req.method === "HEAD")) {
-    res.writeHead(200, { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" });
-    return res.end(req.method === "HEAD" ? undefined : require("./lib/sitemap").imageSitemapXml());
   }
 
   // Deep health check: actually generates a test image and validates quality.
@@ -2400,6 +2400,7 @@ const server = http.createServer(async (req, res) => {
   setInterval(runDeepHealthLog, 60 * 60 * 1000);
   server.listen(PORT, HOST, () => {
     console.log(`Lalabuba server listening on http://${HOST}:${PORT}`);
+    require("./lib/sitemap").warm(); // worker thread; first crawler fetch never waits
   });
 })().catch(err => {
   console.error("Fatal startup error:", err.message || err);
