@@ -62,10 +62,12 @@ const TINY_PNG = Buffer.from(
 // model → (messages) → reply text, or throw / {status} to simulate failure.
 let replies = {};
 const calledModels = [];
+const secondBodies = [], policyBodies = [];
 global.fetch = async (url, init) => {
   if (!String(url).includes("deepinfra")) throw new Error("unexpected network call: " + url);
   const body = JSON.parse(init.body);
   calledModels.push(body.model);
+  (/Nemotron/.test(body.model) ? secondBodies : policyBodies).push(body);
   const handler = replies[body.model] || replies.default;
   const out = handler(body.messages);
   if (out && out.status) return { ok: false, status: out.status, json: async () => ({}) };
@@ -74,11 +76,11 @@ global.fetch = async (url, init) => {
 
 const POLICY = "google/gemma-4-26B-A4B-it";
 const FALLBACK = "Qwen/Qwen3-VL-30B-A3B-Instruct";
-const SECOND = "nvidia/Nemotron-Content-Safety-3.5";
+const SECOND = "nvidia/NVIDIA-Nemotron-3.5-Super-VL";
 const ALLOW = () => '{"allow":true,"category":"none"}';
 const BLOCK = () => '{"allow":false,"category":"sexual"}';
-const SAFE = () => "User Safety: safe";
-const UNSAFE = () => "User Safety: unsafe";
+const SAFE = ALLOW;   // the second opinion reads the same policy, same JSON verdict
+const UNSAFE = BLOCK;
 const DOWN = () => ({ status: 503 });
 
 const m = require(r("lib/moderation.js"));
@@ -103,7 +105,7 @@ const START = Date.now();
 let n = 0, failed = 0;
 async function t(name, fn) {
   m._clearCache(); replies = {}; generateCalls = []; outcomes.length = 0; authEvents.length = 0;
-  events.length = 0; calledModels.length = 0; strikes.clear(); cfg = { blocked_subjects: "[]" };
+  events.length = 0; calledModels.length = 0; secondBodies.length = 0; policyBodies.length = 0; strikes.clear(); cfg = { blocked_subjects: "[]" };
   translation = (s) => s;
   n++;
   try { await fn(); console.log("  ok  " + name); }
@@ -170,6 +172,37 @@ const allowAll = () => { replies = { [POLICY]: ALLOW, [SECOND]: SAFE }; };
     assert.strictEqual((await m.checkTranslated("x")).allow, true);
     replies = { [POLICY]: ALLOW, [SECOND]: UNSAFE };
     assert.strictEqual((await m.checkTranslated("x")).allow, false);
+  });
+  await t("second opinion gets the written policy and reasoning off", async () => {
+    const seen = [];
+    replies = { [POLICY]: ALLOW, [SECOND]: (msgs) => { seen.push(msgs); return ALLOW(); } };
+    await m.checkTranslated("a red kite");
+    assert.ok(/safety gate/.test(seen[0][0].content), "system policy present");
+    assert.strictEqual(seen[0][1].content, "<idea>a red kite</idea>");
+    assert.deepStrictEqual(secondBodies[0].chat_template_kwargs, { enable_thinking: false });
+    assert.ok(!policyBodies.some((b) => b.chat_template_kwargs), "only Nemotron gets the switch");
+  });
+  await t("second opinion rambling counts as unavailable, not as a block", async () => {
+    replies = { [POLICY]: ALLOW, [SECOND]: () => "I think it is probably fine" };
+    assert.strictEqual((await m.checkTranslated("x")).allow, true);
+  });
+  await t("second opinion down 15 min → one alert email, then quiet for 6 h", async () => {
+    m._resetSecond();
+    const t0 = 1_000_000_000;
+    assert.strictEqual(m._noteSecondDown("HTTP 404", t0), false);
+    assert.strictEqual(m._noteSecondDown("HTTP 404", t0 + 14 * 60_000), false);
+    assert.strictEqual(m._noteSecondDown("HTTP 404", t0 + 15 * 60_000), true);
+    assert.strictEqual(m._noteSecondDown("HTTP 404", t0 + 5 * 3_600_000), false);
+    assert.strictEqual(m._noteSecondDown("HTTP 404", t0 + 7 * 3_600_000), true);
+    m._resetSecond();
+  });
+  await t("a verdict resets the outage clock", async () => {
+    m._resetSecond();
+    m._noteSecondDown("HTTP 404", Date.now() - 20 * 60_000);
+    replies = { [POLICY]: ALLOW, [SECOND]: ALLOW };
+    await m.checkTranslated("y");
+    assert.strictEqual(m._noteSecondDown("HTTP 404"), false, "clock restarted");
+    m._resetSecond();
   });
   await t("picture: second opinion can add a block", async () => {
     replies = { [POLICY]: ALLOW, [SECOND]: UNSAFE };

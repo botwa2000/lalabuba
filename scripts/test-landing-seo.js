@@ -1,8 +1,11 @@
 "use strict";
 // Landing page → canvas helpers, picture labels and the sitemap.
 // Runs without the server's data/gallery.json (CI): library-dependent parts use
-// fixtures; the sitemap check only needs public/sitemap.xml.
+// fixtures, including the tiny library below.
 const assert = require("assert");
+// A tiny fixed library, so the picture parts (image sitemaps) never depend on
+// whether this checkout happens to hold the server's data/gallery.json.
+process.env.LALABUBA_GALLERY_FILE = require("path").join(__dirname, "fixtures/gallery-mini.json");
 const gallery = require("../lib/gallery");
 const landing = require("../lib/landing");
 const { SUBJECT_LABELS } = require("../lib/subject-labels");

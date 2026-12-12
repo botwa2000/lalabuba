@@ -1,0 +1,10 @@
+{
+  "cat": {
+    "easy": [
+      { "id": "cat-easy-1", "subject": "cute cat sitting", "url": "/img/g/cat-easy-1.png", "slug": "cat-easy-1", "date": "2026-07-15" }
+    ],
+    "medium": [
+      { "id": "cat-medium-1", "subject": "cat playing with yarn", "url": "/img/g/cat-medium-1.png", "slug": "cat-medium-1", "date": "2026-07-16" }
+    ]
+  }
+}
