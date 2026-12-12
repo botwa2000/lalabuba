@@ -197,6 +197,13 @@ function malformedSecrets() {
 // tap (library image, no generation); the label links to its own picture page.
 // pageCtx = { basePath: '/en/coloring-pages/dinosaur/' } → label links to /…/<slug>/
 //           { pageHref, label } → explicit label link/text (hub "ready to color" strip)
+// A daily-page card: the day's word, or for a library stand-in (no approved
+// daily picture yet, lib/gallery.js getDailyEntry) the stand-in's own subject.
+function dailyCard(e, word, lang) {
+  if (!e.fallback) return { ...e, subject: word };
+  return { ...e, subject: gallery.subjectLabel(lang, e.subject) || e.subject };
+}
+
 function galleryCardHtml(entry, meta, t, pageCtx = {}) {
   const shown = pageCtx.label || (t?.subjectLabel ? t.subjectLabel(entry.subject) : entry.subject);
   const label = shown.charAt(0).toUpperCase() + shown.slice(1) + (!pageCtx.label && entry.variant ? ` · ${entry.variant}` : "");
@@ -1141,7 +1148,7 @@ function serveTodayPage(res) {
   let galleryHtml = "";
   if (imgs.length) {
     galleryHtml = `<div class="gallery-grid">${imgs.map(e =>
-      galleryCardHtml({ ...e, subject: word }, { name: wordTitle })
+      galleryCardHtml(dailyCard(e, word, "en"), { name: wordTitle })
     ).join("")}</div>`;
   } else {
     galleryHtml = `<p class="gallery-empty">Today's coloring pages are being generated — check back in a few minutes, or
@@ -1230,7 +1237,7 @@ function serveDailyPage(res, date, word) {
   let galleryHtml = "";
   if (imgs.length) {
     galleryHtml = `<div class="gallery-grid">${imgs.map(e =>
-      galleryCardHtml({ ...e, subject: word }, { name: wordTitle })
+      galleryCardHtml(dailyCard(e, word, "en"), { name: wordTitle })
     ).join("")}</div>`;
   } else {
     galleryHtml = `<p class="gallery-empty">No saved coloring pages for this date yet. Try generating your own:
@@ -1345,7 +1352,7 @@ function serveI18nDailyPage(res, lang, date, enWord) {
   let galleryHtml = '';
   if (imgs.length) {
     galleryHtml = `<div class="gallery-grid">${imgs.map(e =>
-      galleryCardHtml({ ...e, subject: wordDisplay }, { name: wordDisplay })
+      galleryCardHtml(dailyCard(e, wordDisplay, lang), { name: wordDisplay })
     ).join('')}</div>`;
   } else {
     galleryHtml = `<p class="gallery-empty">${t.dailyCta(wordDisplay)} <a href="/?s=1&q=${encodeURIComponent(enWord)}&d=easy" class="lp-cta-inline">${t.dailyCta(wordDisplay)}</a></p>`;
@@ -1413,7 +1420,7 @@ function serveGermanDailyPage(res, date, deWord) {
   let galleryHtml = "";
   if (imgs.length) {
     galleryHtml = `<div class="gallery-grid">${imgs.map(e =>
-      galleryCardHtml({ ...e, subject: deDisplay }, { name: deDisplay }, { colorThis: 'Ausmalen →' })
+      galleryCardHtml(dailyCard(e, deDisplay, "de"), { name: deDisplay }, { colorThis: 'Ausmalen →' })
     ).join("")}</div>`;
   } else {
     galleryHtml = `<p class="gallery-empty">Das Ausmalbild für dieses Datum ist noch nicht verfügbar. <a href="/?s=1&q=${encodeURIComponent(deDisplay)}&d=easy" class="lp-cta-inline">Jetzt ${deDisplay} erstellen →</a></p>`;
@@ -1815,18 +1822,25 @@ const server = http.createServer(async (req, res) => {
     if (!adminKey || req.headers["x-admin-key"] !== adminKey) {
       return sendJson(res, 403, { error: "Forbidden" });
     }
-    const { word } = gallery.getDailyWord();
-    const results  = [];
-    for (const diff of ["easy", "medium", "hard"]) {
+    // Fills the review buffer: every missing difficulty from today to
+    // today + BUFFER_DAYS - 1, soonest first, at most `max` pictures per call.
+    // Pictures wait for review; until one is approved the daily pages show
+    // library stand-ins (gallery.getDailyEntry).
+    let body;
+    try { body = await readJsonBody(req); } catch { body = {}; }
+    const max  = Math.min(Math.max(parseInt(body.max) || 6, 1), 21);
+    const gaps = gallery.dailyGaps().slice(0, max);
+    const results = [];
+    for (const g of gaps) {
       try {
-        const { url } = await gallery.generateAndUpload(word, diff, `daily-${diff}`);
-        await gallery.addDailyImage(word, diff, url);
-        results.push({ difficulty: diff, url });
+        const { url } = await gallery.generateAndUpload(g.word, g.difficulty, `daily-${g.difficulty}`);
+        await gallery.addDailyImage(g.word, g.difficulty, url, g.date);
+        results.push({ ...g, url });
       } catch (err) {
-        results.push({ difficulty: diff, error: err.message });
+        results.push({ ...g, error: err.message });
       }
     }
-    return sendJson(res, 200, { word, results });
+    return sendJson(res, 200, { results, buffer: gallery.dailyBuffer() });
   }
 
   // Admin: top up gallery — generates up to `batch` images for slots below `target`.

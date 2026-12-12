@@ -146,6 +146,51 @@ async function t(name, fn) {
     assert.strictEqual((await call("GET")).json.pending.length, 0);
   });
 
+  await t("daily buffer: 7 days × 3 difficulties to make, soonest first", () => {
+    const from = new Date("2030-01-01T10:00:00Z");
+    const gaps = gallery.dailyGaps(7, from);
+    assert.strictEqual(gaps.length, 21);
+    assert.strictEqual(gaps[0].date, "2030-01-01");
+    assert.strictEqual(gaps[20].date, "2030-01-07");
+    assert.strictEqual(gaps[3].word, gallery.getDailyWordForDate("2030-01-02"));
+  });
+
+  let future;
+  await t("a picture made ahead waits for review under its own date", async () => {
+    const from = new Date("2030-01-01T10:00:00Z");
+    const g = gallery.dailyGaps(7, from)[4]; // 2030-01-02 medium
+    ({ url: future } = await gallery.generateAndUpload(g.word, g.difficulty, "daily-" + g.difficulty));
+    await gallery.addDailyImage(g.word, g.difficulty, future, g.date);
+    assert.strictEqual(gallery.dailyGaps(7, from).length, 20, "pending counts as made");
+    const buf = gallery.dailyBuffer(7, from);
+    assert.strictEqual(buf.days[1].pending, 1);
+    assert.strictEqual(buf.approvedThrough, null, "nothing approved on day 1 yet");
+  });
+
+  await t("no approved daily picture → library stand-ins, never empty, never the pending one", () => {
+    const e = gallery.getDailyEntry("2030-01-02");
+    assert.ok(e && e.fallback && e.images.length, "stand-ins present");
+    assert.ok(e.images.every((i) => i.fallback && i.subject && !String(i.url).includes(fileOf(future))));
+    const cat = gallery.getDailyEntry("2030-01-05"); // word-matched stand-in when the word has library pictures
+    assert.ok(cat.images.length);
+  });
+
+  await t("word-matched stand-in: the word's own library picture is preferred", () => {
+    const date = ["2030-01-01","2030-01-02","2030-01-03","2030-01-04","2030-01-05","2030-01-06","2030-01-07","2030-01-08","2030-01-09","2030-01-10","2030-01-11","2030-01-12","2030-01-13","2030-01-14","2030-01-15","2030-01-16","2030-01-17","2030-01-18","2030-01-19","2030-01-20"]
+      .concat(Array.from({ length: 120 }, (_, i) => new Date(Date.UTC(2030, 1, 1 + i)).toISOString().slice(0, 10)))
+      .find((d) => gallery.getDailyWordForDate(d) === "cat");
+    assert.ok(date, "some date has the word cat");
+    const e = gallery.getDailyEntry(date);
+    assert.ok(e.images.some((i) => i.subject === "cat" && i.difficulty === "easy"));
+  });
+
+  await t("approving it ends the stand-in and moves the buffer on", async () => {
+    assert.strictEqual((await call("POST", "", { url: future, verdict: "approve" })).status, 200);
+    const e = gallery.getDailyEntry("2030-01-02");
+    assert.ok(!e.fallback && e.images[0].url === future);
+    assert.strictEqual(gallery.dailyBuffer(7, new Date("2030-01-02T00:00:00Z")).approvedThrough, "2030-01-02");
+  });
+
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log(`\n${n - failed}/${n} passed`);
   process.exit(failed ? 1 : 0);
