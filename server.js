@@ -1705,6 +1705,9 @@ const server = http.createServer(async (req, res) => {
   if (p === "/api/admin/drawing-config") {
     return require("./api/admin/drawing-config")(req, res);
   }
+  if (p === "/api/admin/library-review") {
+    return require("./api/admin/library-review")(req, res);
+  }
   if (p === "/api/admin/content-reports") {
     return require("./api/admin/content-reports")(req, res);
   }
@@ -1843,10 +1846,11 @@ const server = http.createServer(async (req, res) => {
     outer: for (const topic of gallery.TOPICS) {
       for (const diff of gallery.DIFFICULTIES) {
         if (generated >= batch) break outer;
-        const images   = gallery.getImages(topic, diff);
-        if (images.length >= target) continue;
+        // Pending pictures count: a slot waiting for review is not refilled.
+        const have     = gallery.slotCount(topic, diff);
+        if (have >= target) continue;
         const subjects = gallery.TOPIC_META[topic].subjects;
-        const subject  = subjects[images.length % subjects.length];
+        const subject  = subjects[have % subjects.length];
         try {
           const { url } = await gallery.generateAndUpload(subject, diff, `${topic}-${diff}`);
           const entry   = await gallery.addToGallery(topic, diff, subject, url);

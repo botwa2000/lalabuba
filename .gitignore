@@ -36,6 +36,8 @@ public/mockups/
 data/images/
 data/reports/
 data/gallery.json
+data/library-pending/
+data/runtime-state.json
 
 # Growth / social-ops working docs — internal strategy, personal account emails and
 # Meta business/app IDs. This repo is PUBLIC: these stay local, never committed.

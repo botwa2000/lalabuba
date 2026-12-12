@@ -208,6 +208,35 @@ const allowAll = () => { replies = { [POLICY]: ALLOW, [SECOND]: SAFE }; };
     replies = { [POLICY]: ALLOW, [SECOND]: UNSAFE };
     assert.strictEqual((await m.checkImage(TINY_PNG)).allow, false);
   });
+  await t("library picture: both layers run LIBRARY_RUNS times, nothing cached", async () => {
+    allowAll();
+    const v = await m.checkLibraryPicture(TINY_PNG);
+    assert.strictEqual(v.allow, true);
+    assert.strictEqual(m.LIBRARY_RUNS, 3);
+    assert.strictEqual(calledModels.filter((x) => x === POLICY).length, 3);
+    assert.strictEqual(calledModels.filter((x) => x === SECOND).length, 3);
+  });
+  await t("library picture: one block on a later run refuses it", async () => {
+    let k = 0;
+    replies = { [POLICY]: ALLOW, [SECOND]: () => (++k === 2 ? BLOCK() : ALLOW()) };
+    const v = await m.checkLibraryPicture(TINY_PNG);
+    assert.strictEqual(v.allow, false);
+    assert.strictEqual(v.run, 2);
+  });
+  await t("library picture: policy block refuses it", async () => {
+    replies = { [POLICY]: BLOCK, [SECOND]: SAFE };
+    assert.strictEqual((await m.checkLibraryPicture(TINY_PNG)).allow, false);
+  });
+  await t("library picture: a silent second opinion is NOT a pass", async () => {
+    replies = { [POLICY]: ALLOW, [SECOND]: DOWN };
+    await assert.rejects(m.checkLibraryPicture(TINY_PNG), m.ModerationUnavailableError);
+    m._resetSecond();
+  });
+  await t("live drawing: a silent second opinion still lets the policy verdict stand", async () => {
+    replies = { [POLICY]: ALLOW, [SECOND]: DOWN };
+    assert.strictEqual((await m.checkImage(TINY_PNG)).allow, true);
+    m._resetSecond();
+  });
   await t("verdicts are cached per text", async () => {
     allowAll();
     await m.checkPrompt("cat"); await m.checkPrompt("cat");
