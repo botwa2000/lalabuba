@@ -89,7 +89,7 @@ async function screen() {
 
 function quarantine(list) {
   const gallery = JSON.parse(fs.readFileSync(GALLERY, "utf8"));
-  const stamp = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 15);
+  const stamp = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 14);
   let removed = 0;
   fs.mkdirSync(QUARANTINE, { recursive: true });
   for (const rel of list) {

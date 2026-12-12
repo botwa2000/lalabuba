@@ -37,7 +37,17 @@ echo "[1/6] pull origin/$BR"; git fetch -q origin "$BR"; git checkout -f -B "$BR
 # The checkout has no node_modules of its own (and .dockerignore keeps it out of
 # the image), so install the locked deps first — otherwise any test that needs a
 # dependency (e.g. test-request-security.js → jsonwebtoken) fails the gate.
-echo "[2/6] npm ci + test";  npm ci --no-audit --no-fund --loglevel=error; npm test
+echo "[2/6] npm ci + test";  npm ci --no-audit --no-fund --loglevel=error
+# Test a clean export of the commit, never this checkout: $DIR/data IS the live
+# data (the stack mounts it). Run here, the generation tests saved their fake
+# pictures as public share images — 258 three-byte "png" files + 1×1 PNGs landed
+# in prod data/images/c on the 12-06 and 12-07 deploys. The export has no data/,
+# exactly like CI.
+TESTDIR=$(mktemp -d /tmp/lalabuba-test.XXXXXX)
+trap 'rm -rf "$TESTDIR"' EXIT
+git archive HEAD | tar -x -C "$TESTDIR"
+ln -s "$DIR/node_modules" "$TESTDIR/node_modules"
+(cd "$TESTDIR" && npm test)
 # Stamp the build: lib/load-guard.js compares it across restarts to tell a deploy
 # from an unplanned restart (healthcheck kill / crash) and emails the team.
 git rev-parse HEAD > BUILD_COMMIT
