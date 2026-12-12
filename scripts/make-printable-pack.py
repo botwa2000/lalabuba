@@ -32,11 +32,12 @@ M = 40  # page margin
 NODE = r"""
 const p = require('./lib/printables');
 const g = require('./lib/gallery');
+const id = process.argv[1] || 'christmas';
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const out = {};
-for (const l of p.LANGS) out[l] = {
-  s: p.strings(l), app: p.pdfAppUrl(l), pdf: p.pdfPath(l),
-  pics: p.CHRISTMAS_PICTURES.map((x) => ({ file: x.file, label: cap(l === 'en' ? x.subject : g.subjectLabel(l, x.subject)) })),
+for (const l of p.langsOf(id)) out[l] = {
+  s: p.strings(l, id), app: p.pdfAppUrl(l, id), pdf: p.pdfPath(l, id),
+  pics: p.pack(id).pictures.map((x) => ({ file: x.file, label: cap(l === 'en' ? x.subject : g.subjectLabel(l, x.subject)) })),
 };
 process.stdout.write(JSON.stringify(out));
 """
@@ -61,7 +62,10 @@ def load_image(name, img_dir):
         req = urllib.request.Request(f"https://lalabuba.com/img/g/{name}", headers={"User-Agent": "lalabuba-pack-builder"})
         data = urllib.request.urlopen(req, timeout=60).read()
     # Line art: 16 grey levels keep the anti-aliased edges and make the file ~4× smaller.
-    im = Image.open(io.BytesIO(data)).convert("L").quantize(16, dither=Image.Dither.NONE)
+    # Near-white → white first: JPEG sources carry faint noise in the paper area that
+    # would otherwise survive as grey levels (2.5 MB instead of ~0.5 MB per pack).
+    im = Image.open(io.BytesIO(data)).convert("L").point(lambda v: 255 if v > 225 else v)
+    im = im.quantize(16, dither=Image.Dither.NONE)
     buf = io.BytesIO()
     im.save(buf, "PNG", optimize=True)
     return buf.getvalue()
@@ -133,8 +137,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--img-dir")
     ap.add_argument("--only")
+    ap.add_argument("--pack", default="christmas", help="pack id from lib/printables.js (christmas, car, snowman, …)")
     a = ap.parse_args()
-    data = json.loads(subprocess.check_output(["node", "-e", NODE], cwd=ROOT))
+    data = json.loads(subprocess.check_output(["node", "-e", NODE, a.pack], cwd=ROOT))
     os.makedirs(OUT, exist_ok=True)
     arch = fitz.Archive(FONTS)
     files = {p["file"] for d in data.values() for p in d["pics"]}

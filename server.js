@@ -444,7 +444,7 @@ async function serveTopicPageWithGallery(res, topic) {
   });
   enhanced = injectUnifiedNav(enhanced, topicNav);
   enhanced = fillTopicMarkers(enhanced, "en", topic);
-  if (meta.season === "christmas") enhanced = printables.withPackBanner(enhanced, "en");
+  enhanced = printables.withTopicPack(enhanced, "en", topic, meta.season);
   if (hasAny) enhanced = withTopicImageMeta(enhanced, "en", topic, topicImages);
   enhanced = require("./lib/advent").withHeroLink(enhanced, "en");
 
@@ -535,7 +535,7 @@ function serveDeTopicPageBySlug(res, deSlug) {
       '"item":"https://lalabuba.com/de/ausmalbilder/'
     );
   }
-  if (enTopic && gallery.TOPIC_META[enTopic]?.season === "christmas") enhanced = printables.withPackBanner(enhanced, "de");
+  if (enTopic) enhanced = printables.withTopicPack(enhanced, "de", enTopic, gallery.TOPIC_META[enTopic]?.season);
   enhanced = require("./lib/advent").withHeroLink(enhanced, "de");
   return serveHtml(res, enhanced);
 }
@@ -732,7 +732,7 @@ ${buildNav({ lang, breadcrumbs: [
 </footer>
 </body>
 </html>`;
-  serveHtml(res, meta?.season === "christmas" ? printables.withPackBanner(html, lang) : html);
+  serveHtml(res, printables.withTopicPack(html, lang, topic, meta?.season));
 }
 
 // Print / download route (URL-5): /en/coloring-pages/:topic/:slug/print?download=1
@@ -1003,27 +1003,29 @@ ${buildNav({ lang, breadcrumbs: [{ href: `/${root}/`, label: t.hubH1 ? t.hubH1.s
 </html>`;
   const first = landing.firstPicture(topicImages);
   const withImages = hasAny ? withTopicImageMeta(html, lang, enTopic, topicImages) : html;
-  const withPack = gallery.TOPIC_META[enTopic].season === "christmas" ? printables.withPackBanner(withImages, lang) : withImages;
+  const withPack = printables.withTopicPack(withImages, lang, enTopic, gallery.TOPIC_META[enTopic].season);
   const page = require("./lib/advent").withHeroLink(withPack, lang);
   serveHtml(res, first ? landing.retargetHeroCta(page, landing.colorHref(first.entry, first.difficulty), landing.strings(lang).colorNow) : page);
 }
 
-// Christmas printable pack page (growth plan L9): /<hub>/<pack slug>/ in all 12 languages.
-// Big PDF download, a preview of every page (linked to its picture page), print tips.
-function servePackPage(res, lang) {
+// Printable pack page: /<hub>/<pack slug>/ — Christmas (L9, 12 languages) and the topic
+// packs (lib/printable-topic-packs.js, Turkish first). Big PDF download, a preview of
+// every page (linked to its picture page), print tips, related topics.
+function servePackPage(res, lang, packId = "christmas") {
   const cfg = i18n.pageCfg(lang);
-  const s = printables.strings(lang);
+  const pk = printables.pack(packId);
+  const s = printables.strings(lang, packId);
   if (!cfg || !s) return sendJson(res, 404, { error: 'Not found' });
   const { root, htmlLang, t } = cfg;
-  const pagePath = printables.pagePath(lang);
+  const pagePath = printables.pagePath(lang, packId);
   const canon = `https://lalabuba.com${pagePath}`;
-  const pdf = printables.pdfPath(lang);
+  const pdf = printables.pdfPath(lang, packId);
   const cover = pdf.replace(/\.pdf$/, ".png");
   const hubPath = `/${root}/`;
   const hubLabel = (t.hubH1 || "Coloring Pages").split(" ").slice(0, 3).join(" ");
   const esc = (v) => String(v).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
-  const pics = printables.CHRISTMAS_PICTURES.map(pic => {
+  const pics = pk.pictures.map(pic => {
     const all = gallery.getAllForTopic(pic.topic) || {};
     const entry = ["easy", "medium", "hard"].flatMap(d => all[d] || []).find(e => e.slug === pic.slug);
     const label = gallery.subjectLabel(lang, pic.subject);
@@ -1034,11 +1036,17 @@ function servePackPage(res, lang) {
     return entry && base ? `<a class="lp-pack-pic" href="${base}${entry.slug}/">${img}</a>` : `<span class="lp-pack-pic">${img}</span>`;
   }).join("\n      ");
 
-  const alternates = printables.LANGS.map(l => [l === "en" || l === "de" ? l : i18n.LANGS[l].htmlLang, `https://lalabuba.com${printables.pagePath(l)}`]);
-  const hreflang = [...alternates, ["x-default", `https://lalabuba.com${printables.pagePath("en")}`]]
+  const packLangs = printables.langsOf(packId);
+  const alternates = packLangs.map(l => [l === "en" || l === "de" ? l : i18n.LANGS[l].htmlLang, `https://lalabuba.com${printables.pagePath(l, packId)}`]);
+  const xDefault = packLangs.includes("en") ? [["x-default", `https://lalabuba.com${printables.pagePath("en", packId)}`]] : [];
+  const hreflang = (packLangs.length > 1 ? [...alternates, ...xDefault] : [])
     .map(([hl, u]) => `  <link rel="alternate" hreflang="${hl}" href="${u}"/>`).join("\n");
-  const hreflangMap = Object.fromEntries(printables.LANGS.map(l => [l, `https://lalabuba.com${printables.pagePath(l)}`]));
-  const xmas = topicsForLang(lang, { season: "christmas" });
+  const hreflangMap = Object.fromEntries(packLangs.map(l => [l, `https://lalabuba.com${printables.pagePath(l, packId)}`]));
+  // Christmas: every Christmas topic. Topic pack: its own topics.
+  const related = pk.season
+    ? topicsForLang(lang, { season: pk.season })
+    : topicsForLang(lang).filter(tp => pk.topics.includes(tp.id));
+  const relatedHeading = pk.season ? seasonalTopics.UI.heading[lang] : (require("./lib/topic-nav").RELATED_HEADING[lang] || "Related coloring pages");
   const appHref = lang === "en" ? "/" : `/${lang}/`;
 
   const html = `<!doctype html>
@@ -1068,7 +1076,7 @@ ${HEAD_COMMON}
 ${buildNav({ lang, breadcrumbs: [{ href: hubPath, label: hubLabel }, { label: s.name }], hreflangMap, ctaHref: appHref })}
 <div class="lp-hero">
   <div class="lp-hero-inner">
-    <span class="lp-hero-emoji">🎄</span>
+    <span class="lp-hero-emoji">${pk.emoji}</span>
     <h1>${esc(s.h1)}</h1>
     <p class="lp-hero-desc">${esc(s.intro)}</p>
     <a href="${pdf}" class="lp-cta" download data-track="pack_download">⬇️ ${esc(s.download)}</a>
@@ -1088,10 +1096,10 @@ ${buildNav({ lang, breadcrumbs: [{ href: hubPath, label: hubLabel }, { label: s.
       ${s.tips.map(x => `<li>${esc(x)}</li>`).join("\n      ")}
     </ul>
   </section>
-  ${xmas.length ? `<section class="lp-section">
-    <h2 class="section-heading">${seasonalTopics.UI.heading[lang]}</h2>
-    <nav class="lp-related-grid" aria-label="${seasonalTopics.UI.heading[lang]}">
-      ${topicNavCards(xmas, null, "lp-related-card--featured")}
+  ${related.length ? `<section class="lp-section">
+    <h2 class="section-heading">${relatedHeading}</h2>
+    <nav class="lp-related-grid" aria-label="${relatedHeading}">
+      ${topicNavCards(related, null, "lp-related-card--featured")}
     </nav>
   </section>` : ""}
   <section class="lp-section" style="text-align:center">
@@ -2096,8 +2104,8 @@ const server = http.createServer(async (req, res) => {
 
     // Printable pack pages (growth plan L9), before the topic routes that share their prefixes.
     {
-      const packLang = printables.langForPath(p);
-      if (packLang) return servePackPage(res, packLang);
+      const hit = printables.packForPath(p);
+      if (hit) return servePackPage(res, hit.lang, hit.pack);
     }
 
     // ── URL-3: Language-prefixed EN routes (/en/coloring-pages/...) ────────────

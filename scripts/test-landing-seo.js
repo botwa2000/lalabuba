@@ -161,4 +161,51 @@ t("printable pack: 12 languages, own URLs, files, labels, banner, sitemap, event
   assert(nav.fillTopicMarkers("<!--pack-banner:christmas-->", "de").includes(packs.pagePath("de")), "hub marker filled");
 });
 
+t("topic packs (Turkish first): own URLs, PDFs, captions, banner on their topics only, sitemap", () => {
+  const fs = require("fs");
+  const path = require("path");
+  const packs = require("../lib/printables");
+  const nav = require("../lib/topic-nav");
+  const topicPacks = packs.PACK_IDS.filter((id) => id !== "christmas");
+  assert(topicPacks.length >= 5, "five Turkish topic packs");
+  const slugs = new Set();
+  const locs = require("../lib/sitemap")._build();
+  for (const id of topicPacks) {
+    const pk = packs.pack(id);
+    assert(packs.langsOf(id).includes("tr"), `${id}: Turkish page`);
+    assert(pk.pictures.length >= 12 && pk.pictures.length <= 20, `${id}: 12–20 pictures`);
+    assert(new Set(pk.pictures.map((x) => x.file)).size === pk.pictures.length, `${id}: no picture twice`);
+    for (const pic of pk.pictures) assert(pk.topics.includes(pic.topic), `${id}: ${pic.topic} belongs to the pack's topics`);
+    for (const l of packs.langsOf(id)) {
+      const s = packs.strings(l, id);
+      const p = packs.pagePath(l, id);
+      assert.deepStrictEqual(packs.packForPath(p), { lang: l, pack: id }, `${id}/${l}: path round trip`);
+      assert.strictEqual(packs.langForPath(p), null, `${id}/${l}: not mistaken for the Christmas pack`);
+      const slug = p.split("/").filter(Boolean).pop();
+      assert(!slugs.has(l + slug), `${id}/${l}: slug used twice`); slugs.add(l + slug);
+      for (const topic of gallery.TOPICS) {
+        const u = nav.topicPageUrl(l, topic);
+        assert(!u || u.split("/").filter(Boolean).pop() !== slug, `${id}/${l}: pack slug "${slug}" = topic ${topic}`);
+      }
+      assert(s.title.length <= 60, `${id}/${l}: title ${s.title.length} chars`);
+      assert(s.desc.length <= 160, `${id}/${l}: description ${s.desc.length} chars`);
+      assert(!JSON.stringify(s).includes("{n}"), `${id}/${l}: unfilled {n}`);
+      for (const f of [packs.pdfPath(l, id), packs.pdfPath(l, id).replace(/\.pdf$/, ".png")])
+        assert(fs.existsSync(path.join(__dirname, "../public", f)), `${id}/${l}: ${f} missing — run scripts/make-printable-pack.py --pack ${id}`);
+      for (const pic of pk.pictures) if (l !== "en") assert(gallery.subjectLabel(l, pic.subject) !== pic.subject, `${id}/${l}: no label for "${pic.subject}"`);
+      assert(packs.pdfAppUrl(l, id).includes(`utm_source=${pk.utm}`), `${id}/${l}: PDF link tagged`);
+      assert(locs.includes(`<loc>https://lalabuba.com${p}</loc>`), `${id}/${l}: in sitemap`);
+      for (const topic of pk.topics) assert.strictEqual(packs.packForTopic(topic, l, gallery.TOPIC_META[topic]?.season), id, `${id}/${l}: banner on ${topic}`);
+    }
+  }
+  // Specific beats seasonal; no Turkish pack → German snowman page keeps the Christmas pack.
+  assert.strictEqual(packs.packForTopic("schneemann", "tr", "christmas"), "snowman");
+  assert.strictEqual(packs.packForTopic("schneemann", "de", "christmas"), "christmas");
+  assert.strictEqual(packs.packForTopic("car", "de", null), null, "no German car pack yet → no banner");
+  assert.strictEqual(packs.packForTopic("cat", "tr", null), null);
+  const page = '<div class="legal-content"><section class="lp-section">pics</section>\n  <section class="lp-section lp-topic-nav">nav</section>\n</div>\n<footer></footer>';
+  assert(packs.withTopicPack(page, "tr", "car", null).includes(`href="${packs.pagePath("tr", "car")}"`));
+  assert.strictEqual(packs.withTopicPack(page, "tr", "cat", null), page);
+});
+
 console.log(`\nlanding-seo: ${n} passed`);
