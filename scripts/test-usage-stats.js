@@ -38,6 +38,8 @@ t("props keep only allow-listed keys with small scalar values", () => {
   // reason is a slug (error class), cid a challenge-link id; free text never survives.
   assert.deepStrictEqual(usage._cleanProps({ reason: "Dio Timeout: socket!", cid: "ab12cd34" }), { reason: "dio_timeout:_socket_", cid: "ab12cd34" });
   assert.strictEqual(usage._cleanProps({ cid: "Emma likes cats" }), null);
+  assert.deepStrictEqual(usage._cleanProps({ ask: "2" }), { ask: "2" });
+  assert.strictEqual(usage._cleanProps({ ask: "3" }), null);
   // Cast to float on the dashboard: only numbers survive, clamped; dev is an enum.
   assert.deepStrictEqual(usage._cleanProps({ pct: 47.6, secs: 99999, depth: "50", dev: "phone" }), { pct: 48, secs: 3600, dev: "phone" });
   // ret (M2) is an enum bucket; a date or anything else is dropped.

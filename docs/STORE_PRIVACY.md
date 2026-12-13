@@ -35,7 +35,7 @@ earlier day — on the website sent only with analytics consent; `source` = wher
 calendar was opened: home | panel | finish | page, added 2026-12-06), `teaser_click`,
 `gallery_resume`, `book_progress` (`count`), `app_banner` (`act` = shown | click |
 dismiss), `review_prompt` / `review_store_open` from the finish-card rating offer
-(`act` = shown, `source` = finish; app 1.0.32+, added 2026-12-06). Enum/number props only (server allow-list), same retention and IDs as
+(`act` = shown, `source` = finish; app 1.0.32+, added 2026-12-06; `ask` = 1 | 2, which automatic store-rating ask it was, app 1.0.33+, added 2026-12-13). Enum/number props only (server allow-list), same retention and IDs as
 every usage event; no new data type, so no store-form change ("Product
 interaction" / "App interactions" already declared).
 
