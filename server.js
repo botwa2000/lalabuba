@@ -46,7 +46,7 @@ const HOST = process.env.HOST || "127.0.0.1"; // container sets HOST=0.0.0.0
 const PUBLIC_DIR = path.join(__dirname, "public");
 
 const landing = require("./lib/landing");
-const { DE_TOPIC_MAP, EN_TO_DE_SLUG, DE_TOPIC_NAMES, topicDisplayName, topicPageUrl, topicFromSlug, topicAlternates, topicsForLang, topicNavSection, topicNavCards, hubCards, fillTopicMarkers, seasonSection } = require("./lib/topic-nav");
+const { DE_TOPIC_MAP, EN_TO_DE_SLUG, DE_TOPIC_NAMES, topicDisplayName, topicPageUrl, topicFromSlug, topicAlternates, topicsForLang, topicNavSection, topicNavCards, hubCards, fillTopicMarkers, seasonSections } = require("./lib/topic-nav");
 const seasonalTopics = require("./lib/seasonal-topics");
 const titleOverrides = require("./lib/title-overrides");
 const challengePreview = require("./lib/challenge-preview");
@@ -866,10 +866,8 @@ function serveI18nHub(res, lang) {
   const topics = topicsForLang(lang, { season: null });
   const topicCards = hubCards(topics, t.topicCta);
   // One featured section per season that has published pictures in this language.
-  const xmasSection = seasonalTopics.SEASONS.map((season) => {
-    const sec = seasonSection(lang, season);
-    return sec && season === "christmas" ? `\n  ${sec}\n  ${printables.packBanner(lang)}` : sec && `\n  ${sec}`;
-  }).join("");
+  const seasonHtml = seasonSections(lang);
+  const xmasSection = seasonHtml ? `\n  ${seasonHtml}` : "";
 
   const ldJson = JSON.stringify({
     "@context": "https://schema.org", "@type": "CollectionPage",
