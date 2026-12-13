@@ -46,7 +46,7 @@ const HOST = process.env.HOST || "127.0.0.1"; // container sets HOST=0.0.0.0
 const PUBLIC_DIR = path.join(__dirname, "public");
 
 const landing = require("./lib/landing");
-const { DE_TOPIC_MAP, EN_TO_DE_SLUG, DE_TOPIC_NAMES, topicDisplayName, topicPageUrl, topicFromSlug, topicAlternates, topicsForLang, topicNavSection, topicNavCards, hubCards, fillTopicMarkers } = require("./lib/topic-nav");
+const { DE_TOPIC_MAP, EN_TO_DE_SLUG, DE_TOPIC_NAMES, topicDisplayName, topicPageUrl, topicFromSlug, topicAlternates, topicsForLang, topicNavSection, topicNavCards, hubCards, fillTopicMarkers, seasonSection } = require("./lib/topic-nav");
 const seasonalTopics = require("./lib/seasonal-topics");
 const titleOverrides = require("./lib/title-overrides");
 const challengePreview = require("./lib/challenge-preview");
@@ -865,20 +865,16 @@ function serveI18nHub(res, lang) {
 
   const topics = topicsForLang(lang, { season: null });
   const topicCards = hubCards(topics, t.topicCta);
-  const xmas = topicsForLang(lang, { season: "christmas" });
-  const xmasSection = xmas.length ? `
-  <section class="lp-section">
-    <h2 class="section-heading">${seasonalTopics.UI.heading[lang]}</h2>
-    <nav class="lp-related-grid" aria-label="${seasonalTopics.UI.heading[lang]}">
-      ${topicNavCards(xmas, null, "lp-related-card--featured")}
-    </nav>
-  </section>
-  ${printables.packBanner(lang)}` : "";
+  // One featured section per season that has published pictures in this language.
+  const xmasSection = seasonalTopics.SEASONS.map((season) => {
+    const sec = seasonSection(lang, season);
+    return sec && season === "christmas" ? `\n  ${sec}\n  ${printables.packBanner(lang)}` : sec && `\n  ${sec}`;
+  }).join("");
 
   const ldJson = JSON.stringify({
     "@context": "https://schema.org", "@type": "CollectionPage",
     "name": t.hubH1, "description": t.hubDesc, "url": canon,
-    "hasPart": [...xmas, ...topics].map(tp => ({ "@type": "WebPage", "name": tp.name, "url": `https://lalabuba.com${tp.url}` })),
+    "hasPart": [...seasonalTopics.SEASONS.flatMap((season) => topicsForLang(lang, { season })), ...topics].map(tp => ({ "@type": "WebPage", "name": tp.name, "url": `https://lalabuba.com${tp.url}` })),
   });
 
   const html = `<!doctype html>
@@ -1814,11 +1810,16 @@ const server = http.createServer(async (req, res) => {
     if (!topic || !difficulty || !subject) {
       return sendJson(res, 400, { error: "topic, difficulty, subject required" });
     }
+    // Populate scripts call this in loops: a bulk job (deepinfra-budget).
+    const budget = require("./lib/deepinfra-budget");
     try {
-      const { url } = await gallery.generateAndUpload(subject, difficulty, `${topic}-${difficulty}`);
-      const entry   = await gallery.addToGallery(topic, difficulty, subject, url);
+      const entry = await budget.runBulk("gallery-generate", { capUsd: 0.25, ttlSec: 3600 }, async () => {
+        const { url } = await gallery.generateAndUpload(subject, difficulty, `${topic}-${difficulty}`);
+        return gallery.addToGallery(topic, difficulty, subject, url);
+      });
       return sendJson(res, 200, { ok: true, entry });
     } catch (err) {
+      if (err instanceof budget.BulkPausedError) return sendJson(res, 503, { paused: err.message });
       console.error("gallery generate error:", err.message);
       return sendJson(res, 500, { error: err.message });
     }

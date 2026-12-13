@@ -44,12 +44,14 @@ for (const lang of nav.PAGE_LANGS) {
 
 // Every other language: evergreen topics + the Christmas & winter topics
 // (lib/seasonal-topics.js); Nikolaus and the school topics stay German-only.
+// February topics (valentine, carnival) exist only where the day is kept (slug null elsewhere).
+const inLang = (lang, id) => !gallery.TOPIC_META[id].seasonal || (seasonalTopics.TOPICS[id] && (lang === "de" || seasonalTopics.TOPICS[id].slug[lang]));
 const everywhere = gallery.TOPICS.filter(id => !gallery.TOPIC_META[id].seasonal || seasonalTopics.TOPICS[id]);
 const germanOnly = seasonal.filter(id => !seasonalTopics.TOPICS[id]);
 assert.deepStrictEqual(germanOnly, ["schultuete", "einschulung", "nikolaus"]);
 for (const lang of ["en", ...Object.keys(i18n.LANGS)]) {
   const html = nav.topicNavSection(lang);
-  assert.strictEqual(names(html).length, everywhere.length, lang);
+  assert.strictEqual(names(html).length, everywhere.filter(id => inLang(lang, id)).length, lang);
   for (const id of germanOnly) assert.ok(!html.includes(`/${id}/`), `${lang} links German-only ${id}`);
   if (lang === "en") {
     assert.ok(links(html).includes("/en/coloring-pages/christmas-tree/") && names(html).includes("Christmas"), "en seasonal");
@@ -57,7 +59,7 @@ for (const lang of ["en", ...Object.keys(i18n.LANGS)]) {
   } else {
     const cfg = i18n.LANGS[lang];
     assert.ok(links(html).every(u => u.startsWith(`/${cfg.root}/`)), lang);
-    assert.deepStrictEqual(names(html), everywhere.map(id => cfg.t.topicNames[id]), `${lang} names`);
+    assert.deepStrictEqual(names(html), everywhere.filter(id => inLang(lang, id)).map(id => cfg.t.topicNames[id]), `${lang} names`);
   }
 }
 
@@ -68,9 +70,10 @@ assert.strictEqual(nav.topicFromSlug("de", "rentier"), "reindeer");
 assert.strictEqual(nav.topicFromSlug("en", "nikolaus"), null);
 for (const id of Object.keys(seasonalTopics.TOPICS)) {
   const alt = nav.topicAlternates(id);
-  assert.strictEqual(alt.list.length, 12, id);
+  assert.strictEqual(alt.list.length, nav.PAGE_LANGS.filter(l => l === "de" || seasonalTopics.TOPICS[id].slug[l]).length, id);
   assert.ok(alt.xDefault.startsWith("https://lalabuba.com/en/coloring-pages/"), id);
   for (const lang of nav.PAGE_LANGS) {
+    if (!inLang(lang, id)) continue;
     const cfg = i18n.pageCfg(lang);
     const o = i18n.topicT(cfg.t, id);
     assert.ok(o.topicPageH1() && o.topicPageSub() && o.topicPageTitle().length <= 75, `${lang} ${id} strings`);

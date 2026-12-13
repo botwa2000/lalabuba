@@ -24,6 +24,8 @@ ok("every Christmas/winter topic page in every language has a title + descriptio
       assert(f, `${l} ${id} ${url}`);
       assert(len(f.title) <= 60, `title > 60: ${f.title}`);
       assert(len(f.desc) <= 155, `desc > 155: ${f.desc}`);
+      // Hand-written "ranks but no clicks" rewrites (2026-12-03) win and may drop the PDF lead.
+      if (titles.OVERRIDES[url]) continue;
       assert(/PDF/.test(f.title) && /PDF/.test(f.desc), `no PDF lead: ${f.title}`);
     }
   }
@@ -31,7 +33,7 @@ ok("every Christmas/winter topic page in every language has a title + descriptio
 });
 
 ok("titles lead with the searched form (lebkuchen, pan di zenzero, angelo di natale)", () => {
-  assert(titles.forPath("/de/ausmalbilder/lebkuchen/").title.startsWith("Ausmalbilder Lebkuchen"));
+  assert(titles.forPath("/de/ausmalbilder/lebkuchen/").title.startsWith("Lebkuchen Ausmalbilder"));
   assert(titles.forPath("/disegni-da-colorare/pan-di-zenzero/").title.startsWith("Pan di zenzero da colorare"));
   assert(titles.forPath("/disegni-da-colorare/angelo-di-natale/").title.startsWith("Angelo di Natale da colorare"));
   assert(titles.forPath("/de/ausmalbilder/nikolaus/"), "German-only Nikolaus page");
