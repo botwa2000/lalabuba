@@ -157,7 +157,8 @@ export async function generatePage(subject, seedOverride = null, isPreDefined = 
     if (err.code === 'unsafe') document.dispatchEvent(new CustomEvent('lalabuba:refused'));
     // Paused (rate_limited) or the same words re-drawn too often (reroll_cap):
     // main.js shows ready-made pictures that fit, one tap to colour (G7).
-    if ((err.code === 'rate_limited' || err.code === 'reroll_cap') && err.pictures?.length) {
+    // paused: new drawings can't be made right now (safety check / picture service down).
+    if ((err.code === 'rate_limited' || err.code === 'reroll_cap' || err.code === 'paused') && err.pictures?.length) {
       document.dispatchEvent(new CustomEvent('lalabuba:picks', { detail: { kind: err.code, pictures: err.pictures, subject } }));
     }
   } finally {
@@ -318,6 +319,7 @@ export async function requestGeneratedImage(subject, difficulty = "medium", seed
       if (code === 'unsafe') message = t('unsafeMsg');
       else if (code === 'rate_limited') message = t('rateLimitedMsg', Math.max(1, Math.ceil((Number(payload?.retryAfterSec) || 3600) / 60)));
       else if (code === 'reroll_cap') message = t('rerollCapMsg');
+      else if (code === 'paused') message = t('pausedMsg');
       const err = new Error(message);
       err.code = code;
       err.pictures = Array.isArray(payload?.pictures) ? payload.pictures.filter((p) => typeof p?.url === 'string' && p.url.startsWith('/img/g/')).slice(0, 3) : [];

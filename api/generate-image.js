@@ -141,6 +141,13 @@ const UNAVAILABLE_MESSAGE = "Our safety helper is taking a nap — please try ag
 const STRUCK_OUT_MESSAGE = "Let's take a little break — please try again later with a fun topic for kids!";
 const RATE_LIMITED_MESSAGE = "You've drawn lots of pictures! New drawings are back soon — color a ready-made one meanwhile.";
 const REROLL_CAP_MESSAGE = "Still not the one? Try different words — or color one of these.";
+// Fail softly (2026-12-13): when new drawings can't be made (moderation or every
+// picture provider unavailable, e.g. DeepInfra out of credit; or the daily budget
+// is spent), the child gets code "paused" + up to 3 matching ready-made pictures
+// (published, already reviewed library pictures). Moderation stays fail-closed:
+// no generated picture is ever returned without a verdict. Status codes are
+// unchanged, so older app builds keep showing the message as before.
+const PAUSED_MESSAGE = "Drawing is paused right now. Color one of these ready-made pictures meanwhile:";
 
 // ─── G7 limits (2026-12-03) ───────────────────────────────────────────────────
 // Every request:            perIpCeiling per network (school / family WiFi) — before auth
@@ -187,6 +194,7 @@ const ALLOWED_ORIGINS = [
 ];
 
 module.exports = async (req, res) => {
+  let pausedPictures = () => []; // set once the subject is known
   const origin = req.headers.origin;
   if (ALLOWED_ORIGINS.includes(origin)) {
     res.setHeader("Access-Control-Allow-Origin", origin);
@@ -265,6 +273,11 @@ module.exports = async (req, res) => {
     }
     log.subjectRaw = subject;
     log.difficulty = difficulty;
+    // Ready-made pictures matching the child's words, for the "paused" answers.
+    pausedPictures = () => {
+      try { return pictureMatch.match(subject, langOf(body), 3, { difficulty }); }
+      catch (e) { console.error("[generate] picture match failed:", e.message); return []; }
+    };
 
     // Refuses, records the refusal and counts it towards the repeat-attempt limit.
     const refuse = (stage, verdict, outcome = "unsafe") => {
@@ -324,7 +337,7 @@ module.exports = async (req, res) => {
       authStats.record("budget_exhausted");
       usage.recordGeneration(req, { ...log, outcome: "budget" });
       console.error(`[generate] daily budget exhausted (${g.dailyBudget}) — refusing generation`);
-      res.status(503).json({ error: "Lalabuba is very busy today — please try again tomorrow! 🎨" });
+      res.status(503).json({ error: "Lalabuba is very busy today — please try again tomorrow! 🎨", code: "paused", pictures: pausedPictures() });
       return;
     }
     maybeBudgetAlert(budget.count, g).catch((e) => console.error("[generate] budget alert:", e.message));
@@ -394,7 +407,7 @@ module.exports = async (req, res) => {
       authStats.record("moderation_unavailable");
       usage.recordGeneration(req, { ...log, outcome: "moderation_unavailable", latencyMs: Date.now() - t0 });
       console.error("[moderation] FAIL CLOSED:", error.message);
-      res.status(503).json({ error: UNAVAILABLE_MESSAGE });
+      res.status(503).json({ error: UNAVAILABLE_MESSAGE, code: "paused", pictures: pausedPictures() });
       return;
     }
     require("./health-deep").noteGeneration(false);
@@ -404,6 +417,7 @@ module.exports = async (req, res) => {
     console.error("generate-image error:", error && error.message ? error.message : error);
     res.status(500).json({
       error: "The drawing service is busy right now — please try again in a moment! 🎨",
+      code: "paused", pictures: pausedPictures(),
     });
   }
 };

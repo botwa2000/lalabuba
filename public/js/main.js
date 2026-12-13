@@ -783,7 +783,7 @@ document.addEventListener('lalabuba:picks', (ev) => {
     subjectInput.focus({ preventScroll: true });
     subjectInput.select?.();
   }
-  // reroll_cap: the message itself already says "…or color one of these".
+  // reroll_cap / paused: the message itself already says "…color one of these".
   const hint = kind === 'rate_limited' ? Object.assign(document.createElement('p'), { className: 'canvas-error-try', textContent: t('readyPicksTry') }) : null;
   const row = document.createElement('div');
   row.className = 'canvas-error-pics';

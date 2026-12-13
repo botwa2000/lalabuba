@@ -36,6 +36,8 @@ let diCalls = 0, diSeeds = [], diSteps = [], cfCalls = 0, pollCalls = 0, diMode 
 global.fetch = async (url, init = {}) => {
   const u = String(url);
   if (u.includes('pollinations')) { pollCalls++; return { ok: false, status: 402, text: async () => 'x' }; }
+  // A 402 makes lib/deepinfra-budget check the balance at once: not an image call.
+  if (u.includes('api.deepinfra.com/payment/')) return { ok: false, status: 503, json: async () => ({}) };
   if (u.includes('api.deepinfra.com')) {
     diCalls++;
     const body = JSON.parse(init.body);

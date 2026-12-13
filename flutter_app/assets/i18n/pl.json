@@ -536,6 +536,7 @@
   "rateLimitedMsg": "Powstało mnóstwo obrazków! Nowe rysunki będą za {min} min.",
   "rerollCapMsg": "Wciąż nie to? Spróbuj innych słów — albo pokoloruj jeden z tych:",
   "readyPicksTry": "W międzyczasie pokoloruj gotowy obrazek:",
+  "pausedMsg": "Rysowanie jest teraz wstrzymane. W międzyczasie pokoloruj jeden z tych gotowych obrazków:",
   "adventPill": "Kalendarz adwentowy",
   "adventTitle": "Kalendarz adwentowy 🎄",
   "adventSub": "Za każdymi drzwiczkami czeka obrazek do kolorowania – codziennie nowy aż do Świąt!",

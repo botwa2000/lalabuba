@@ -32,7 +32,9 @@ const _config = AppConfig(
 /// Paused: every request answers rate_limited with three pictures.
 class _PausedService extends GenerateService {
   final calls = <({String subject, String? source})>[];
-  _PausedService() : super(_config);
+  final String key;
+  final int status;
+  _PausedService({this.key = 'rateLimitedMsg', this.status = 429}) : super(_config);
 
   @override
   Future<GenerationResult> generate({
@@ -43,7 +45,7 @@ class _PausedService extends GenerateService {
     String? source,
   }) async {
     calls.add((subject: subject, source: source));
-    throw const GenerateError.withPictures('rateLimitedMsg', 429, retryAfterMin: 23, pictures: [
+    throw GenerateError.withPictures(key, status, retryAfterMin: key == 'rateLimitedMsg' ? 23 : null, pictures: const [
       ReadyPicture(url: 'https://lalabuba.com/img/g/cat-easy-1.png', label: 'Sleeping cat', subject: 'cat curled up sleeping', difficulty: 'easy'),
       ReadyPicture(url: 'https://lalabuba.com/img/g/cat-easy-2.png', label: 'Kitten with yarn', subject: 'kitten playing with yarn', difficulty: 'easy'),
       ReadyPicture(url: 'https://lalabuba.com/img/g/cat-easy-3.png', label: 'Cat and butterfly', subject: 'cat chasing a butterfly', difficulty: 'medium'),
@@ -100,6 +102,40 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     expect(svc.calls, hasLength(1), reason: 'a ready-made picture never triggers a generation');
     expect(pics, findsNothing, reason: 'the paused screen is gone');
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('drawing paused (safety check / picture service down): message + 3 ready-made pictures', (tester) async {
+    final svc = _PausedService(key: 'pausedMsg', status: 503);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        appConfigProvider.overrideWith((_) async => _config),
+        generateServiceProvider.overrideWith((_) => svc),
+      ],
+      child: MaterialApp.router(
+        routerConfig: GoRouter(routes: [
+          GoRoute(
+            path: '/',
+            builder: (_, __) => const CanvasScreen(
+              args: CanvasScreenArgs(subject: 'Huella de gato', displayLabel: 'Huella de gato', source: 'custom'),
+            ),
+          ),
+        ]),
+      ),
+    ));
+    final pics = find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key as ValueKey<String>).value.startsWith('ready-pic-'));
+    for (var i = 0; i < 20 && pics.evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(svc.calls, hasLength(1));
+    expect(pics, findsNWidgets(3));
+    expect(find.textContaining('paused'), findsOneWidget, reason: 'the pausedMsg text, not the generic error');
+    expect(find.byType(ElevatedButton), findsNothing);
+    await tester.tap(pics.first);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(svc.calls, hasLength(1), reason: 'a ready-made picture never triggers a generation');
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
     await tester.pump(const Duration(seconds: 1));
   });

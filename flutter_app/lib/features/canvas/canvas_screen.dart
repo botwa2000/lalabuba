@@ -2212,7 +2212,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   }
 
   void _openReadyPicture(ReadyPicture p) {
-    final kind = _errorMsg == 'rateLimitedMsg' ? 'rate_limited' : 'reroll_cap';
+    final kind = switch (_errorMsg) { 'rateLimitedMsg' => 'rate_limited', 'pausedMsg' => 'paused', _ => 'reroll_cap' };
     setState(() {
       _subject = p.subject;
       _displayLabel = p.label;
@@ -2270,7 +2270,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     final cs = Theme.of(context).colorScheme;
     final refused = _errorMsg == 'contentSafetyError';
     final ideas = refused ? _refusalIdeas() : const <SubjectCard>[];
-    final picks = (_errorMsg == 'rateLimitedMsg' || _errorMsg == 'rerollCapMsg') ? _readyPics : const <ReadyPicture>[];
+    final picks = (_errorMsg == 'rateLimitedMsg' || _errorMsg == 'rerollCapMsg' || _errorMsg == 'pausedMsg') ? _readyPics : const <ReadyPicture>[];
     final locale = l10n.locale;
     return Container(
       color: cs.surface,

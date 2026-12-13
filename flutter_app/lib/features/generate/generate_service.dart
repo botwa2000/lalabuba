@@ -157,6 +157,16 @@ class GenerateService {
       return const GenerateError('networkError');
     }
     final status = e.response?.statusCode;
+    // Fail softly (server 2026-12-13): new drawings can't be made right now
+    // (safety check or picture service unavailable) → ready-made pictures.
+    if (status == 503 || status == 500) {
+      final body = _jsonBody(e.response?.data);
+      if (body?['code'] == 'paused') {
+        final baseUrl = _dio.options.baseUrl.replaceFirst(RegExp(r'/$'), '');
+        return GenerateError.withPictures('pausedMsg', status,
+            pictures: ReadyPicture.listFrom(body?['pictures'], baseUrl));
+      }
+    }
     // G7: paused / re-drawn too often → minutes to wait + ready-made pictures.
     if (status == 429 || status == 409) {
       final body = _jsonBody(e.response?.data);

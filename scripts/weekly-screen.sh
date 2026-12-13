@@ -10,5 +10,5 @@ C=$(docker ps -q -f name=lalabuba-prod_app | head -1)
 [ -n "$C" ] || { echo "$(date -u +%FT%TZ) no prod app container"; exit 1; }
 echo "$(date -u +%FT%TZ) weekly screen start"
 # Exit 2 = some pictures not screened (model outage); the email says so.
-docker exec -w /app "$C" /app/docker-entrypoint.sh node scripts/screen-library.js --runs 1 --concurrency 2 --email || true
+docker exec -w /app "$C" /app/docker-entrypoint.sh node scripts/screen-library.js --runs 1 --concurrency 2 --budget 1 --ledger --email || true
 echo "$(date -u +%FT%TZ) weekly screen done"

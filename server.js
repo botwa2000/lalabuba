@@ -1839,14 +1839,26 @@ const server = http.createServer(async (req, res) => {
     const max  = Math.min(Math.max(parseInt(body.max) || 6, 1), 21);
     const gaps = gallery.dailyGaps().slice(0, max);
     const results = [];
-    for (const g of gaps) {
-      try {
-        const { url } = await gallery.generateAndUpload(g.word, g.difficulty, `daily-${g.difficulty}`);
-        await gallery.addDailyImage(g.word, g.difficulty, url, g.date);
-        results.push({ ...g, url });
-      } catch (err) {
-        results.push({ ...g, error: err.message });
-      }
+    // Bulk job: pauses below the children's reserve; capped DeepInfra tokens.
+    const budget = require("./lib/deepinfra-budget");
+    try {
+      await budget.runBulk("daily-buffer", { capUsd: 0.5 }, async () => {
+        for (const g of gaps) {
+          await budget.checkpoint();
+          try {
+            const { url } = await gallery.generateAndUpload(g.word, g.difficulty, `daily-${g.difficulty}`);
+            await gallery.addDailyImage(g.word, g.difficulty, url, g.date);
+            results.push({ ...g, url });
+          } catch (err) {
+            if (err instanceof budget.BulkPausedError) throw err;
+            results.push({ ...g, error: err.message });
+          }
+        }
+      });
+    } catch (err) {
+      if (!(err instanceof budget.BulkPausedError)) throw err;
+      console.warn("[generate-daily]", err.message);
+      return sendJson(res, 503, { paused: err.message, results, buffer: gallery.dailyBuffer() });
     }
     return sendJson(res, 200, { results, buffer: gallery.dailyBuffer() });
   }
@@ -1865,6 +1877,8 @@ const server = http.createServer(async (req, res) => {
 
     const results = [];
     let generated = 0;
+    const budget = require("./lib/deepinfra-budget");
+    try { await budget.runBulk("gallery-topup", { capUsd: 0.5 }, async () => {
     outer: for (const topic of gallery.TOPICS) {
       for (const diff of gallery.DIFFICULTIES) {
         if (generated >= batch) break outer;
@@ -1873,16 +1887,23 @@ const server = http.createServer(async (req, res) => {
         if (have >= target) continue;
         const subjects = gallery.TOPIC_META[topic].subjects;
         const subject  = subjects[have % subjects.length];
+        await budget.checkpoint();
         try {
           const { url } = await gallery.generateAndUpload(subject, diff, `${topic}-${diff}`);
           const entry   = await gallery.addToGallery(topic, diff, subject, url);
           results.push({ topic, diff, url, ok: true });
           generated++;
         } catch (err) {
+          if (err instanceof budget.BulkPausedError) throw err;
           console.error(`topup error ${topic}/${diff}:`, err.message);
           results.push({ topic, diff, error: err.message });
         }
       }
+    }
+    }); } catch (err) {
+      if (!(err instanceof budget.BulkPausedError)) throw err;
+      console.warn("[topup]", err.message);
+      return sendJson(res, 503, { paused: err.message, generated, target, results });
     }
     return sendJson(res, 200, { generated, target, results });
   }
@@ -2385,6 +2406,8 @@ const server = http.createServer(async (req, res) => {
   usage.purge();
   setInterval(() => usage.purge(), 6 * 60 * 60 * 1000);
   storeImport.start();
+  // Hourly DeepInfra balance check + alerts (lib/deepinfra-budget.js).
+  require("./lib/deepinfra-budget").startMonitor();
 
   // Hourly generation health log. Real user generations are the primary
   // signal (reported by api/generate-image.js); a synthetic test image is only

@@ -536,6 +536,7 @@
   "rateLimitedMsg": "Çok fazla resim çizdin! {min} dk sonra yeni çizimler gelecek.",
   "rerollCapMsg": "Hâlâ istediğin gibi değil mi? Başka kelimeler dene — ya da bunlardan birini boya:",
   "readyPicksTry": "Bu arada hazır bir resmi boya:",
+  "pausedMsg": "Çizim şu anda duraklatıldı. Bu arada bu hazır resimlerden birini boya:",
   "adventPill": "Advent Takvimi",
   "adventTitle": "Advent Takvimi 🎄",
   "adventSub": "Her kapının arkasında boyanacak bir resim var – Noel'e kadar her gün yenisi!",

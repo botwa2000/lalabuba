@@ -536,6 +536,7 @@
   "rateLimitedMsg": "Hai fatto tantissimi disegni! Nuovi disegni tra {min} min.",
   "rerollCapMsg": "Non è ancora quello giusto? Prova con altre parole — o colora uno di questi:",
   "readyPicksTry": "Nel frattempo colora un disegno già pronto:",
+  "pausedMsg": "Il disegno è in pausa in questo momento. Nel frattempo colora uno di questi disegni già pronti:",
   "adventPill": "Calendario dell'Avvento",
   "adventTitle": "Calendario dell'Avvento 🎄",
   "adventSub": "Dietro ogni porticina c'è un disegno da colorare: uno nuovo ogni giorno fino a Natale!",

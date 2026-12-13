@@ -536,6 +536,7 @@
   "rateLimitedMsg": "你已经画了好多画啦！{min} 分钟后可以再画新的。",
   "rerollCapMsg": "还不是你想要的吗？换个说法试试——或者给这些图涂色：",
   "readyPicksTry": "先给一张现成的图涂色吧：",
+  "pausedMsg": "绘画暂时暂停了。先给这些现成的图涂色吧：",
   "adventPill": "降临节日历",
   "adventTitle": "降临节日历 🎄",
   "adventSub": "每扇小门后都有一幅涂色画——直到圣诞节，每天一幅新的！",

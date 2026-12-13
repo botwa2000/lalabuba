@@ -17,15 +17,32 @@
 //   ... --quarantine-flagged   move every flagged picture to quarantine right after the screen
 //   ... --email                send the summary to info@ (weekly cron, scripts/weekly-screen.sh)
 //   ... node scripts/screen-library.js --quarantine g/mermaid-hard-1.jpg,c/123-abc.png
+//   ... --budget 2        DeepInfra spending cap per model for this run, USD (default 2)
+//   ... --pace-ms 300     pause per worker between pictures (default 300)
+//   ... --resume          skip pictures already passed with >= --runs runs since --since
+//   ... --since 2026-12-13  (with --resume; default: 7 days ago)
+//
+// Bulk job (lib/deepinfra-budget.js): it does not start, and stops part-way, when
+// the DeepInfra credit is below the children's reserve; every call uses a capped
+// token, never the account key. A stopped run exits 3; re-run with --resume.
+// Every pass is written to data/reports/screen-ledger.json (private).
 "use strict";
 const fs = require("fs");
 const path = require("path");
 const moderation = require("../lib/moderation");
+const budget = require("../lib/deepinfra-budget");
 
 const ROOT = path.join(__dirname, "..");
 const IMAGES = path.join(ROOT, "data/images");
 const GALLERY = process.env.LALABUBA_GALLERY_FILE || path.join(ROOT, "data/gallery.json");
 const QUARANTINE = path.join(ROOT, "data/reports/quarantine");
+const LEDGER = path.join(ROOT, "data/reports/screen-ledger.json");
+const readLedger = () => { try { return JSON.parse(fs.readFileSync(LEDGER, "utf8")); } catch { return {}; } };
+function writeLedger(ledger) {
+  fs.mkdirSync(path.dirname(LEDGER), { recursive: true });
+  fs.writeFileSync(LEDGER + ".tmp", JSON.stringify(ledger));
+  fs.renameSync(LEDGER + ".tmp", LEDGER);
+}
 
 const arg = (name, dflt) => {
   const i = process.argv.indexOf(`--${name}`);
@@ -70,34 +87,57 @@ async function screen() {
     const abs = path.join(IMAGES, d);
     for (const f of fs.readdirSync(abs).sort()) if (/\.(png|jpe?g|webp)$/i.test(f)) files.push(`${d}/${f}`);
   }
-  const todo = files.slice(0, limit);
   const runs = Math.max(1, Number(arg("runs", 1)) || 1);
+  const ledger = readLedger();
+  const since = String(arg("since", new Date(Date.now() - 7 * 86400_000).toISOString().slice(0, 10)));
+  const resume = process.argv.includes("--resume");
+  const skipped = resume ? files.filter((f) => ledger[f] && ledger[f].runs >= runs && ledger[f].day >= since).length : 0;
+  const todo = (resume ? files.filter((f) => !(ledger[f] && ledger[f].runs >= runs && ledger[f].day >= since)) : files).slice(0, limit);
+  const paceMs = Math.max(0, Number(arg("pace-ms", 300)) || 0);
+  let paused = null;
   const workers = Math.min(8, Math.max(1, Number(arg("concurrency", 2)) || 2));
   const gallery = JSON.parse(fs.readFileSync(GALLERY, "utf8"));
   const flagged = [], unavailable = [];
   let i = 0, passed = 0, unreadable = 0, done = 0;
   const started = Date.now();
-  await Promise.all(Array.from({ length: workers }, async () => {
-    while (i < todo.length) {
+  try {
+    await budget.runBulk("library-screen", { capUsd: Number(arg("budget", 2)) || 2 }, () => Promise.all(Array.from({ length: workers }, async () => {
+    while (i < todo.length && !paused) {
+      try { await budget.checkpoint(); } catch (err) { paused = err.message; break; }
       const rel = todo[i++];
       let verdict;
       try {
         verdict = await moderation.checkLibraryPicture(fs.readFileSync(path.join(IMAGES, rel)), runs);
       } catch (err) {
+        // Moderation wraps model errors, so a missing capped token arrives as text.
+        if (err instanceof budget.BulkPausedError || /no capped DeepInfra token/.test(err.message)) { paused = err.message.slice(0, 200); i--; done--; break; }
         if (/decode failed/.test(err.message)) unreadable++;
-        else unavailable.push(`${rel}: ${err.message}`);
+        else {
+          unavailable.push(`${rel}: ${err.message}`);
+          // 402/403/429 on a capped token = this run's cap or the credit is spent: stop, don't burn on.
+          if (/HTTP (402|403|429)/.test(err.message)) { paused = `stopped: ${err.message}`; break; }
+        }
         continue;
       } finally {
-        if (++done % 100 === 0) console.error(`[screen] ${done}/${todo.length}`);
+        if (++done % 100 === 0) {
+          console.error(`[screen] ${done}/${todo.length}`);
+          if (resume || process.argv.includes("--ledger")) writeLedger(ledger);
+        }
+        if (paceMs) await new Promise((r) => setTimeout(r, paceMs));
       }
-      if (verdict.allow) { passed++; continue; }
+      if (verdict.allow) { passed++; ledger[rel] = { day: new Date().toISOString().slice(0, 10), runs }; continue; }
       const url = `/img/${rel}`;
       flagged.push({ file: rel, category: verdict.category, model: verdict.model, run: verdict.run,
         gallery: galleryRefs(gallery, url), code: codeRefs(url) });
     }
-  }));
-  const summary = { screened: todo.length, runs, passed, flagged: flagged.length, unreadable, unavailable: unavailable.length,
-    minutes: Math.round((Date.now() - started) / 60000) };
+  })));
+  } catch (err) {
+    if (!(err instanceof budget.BulkPausedError)) throw err;
+    paused = err.message;
+  }
+  writeLedger(ledger);
+  const summary = { screened: done, of: todo.length, skippedAlreadyScreened: skipped, runs, passed, flagged: flagged.length, unreadable,
+    unavailable: unavailable.length, paused, minutes: Math.round((Date.now() - started) / 60000) };
   const lines = [JSON.stringify(summary)];
   for (const f of flagged) lines.push("FLAGGED " + JSON.stringify(f));
   for (const u of unavailable.slice(0, 10)) lines.push("UNAVAILABLE " + u);
@@ -113,10 +153,11 @@ async function screen() {
           "  docker exec -w /app <app container> /app/docker-entrypoint.sh node scripts/screen-library.js --quarantine " + flagged.map((f) => f.file).join(",") + "\n" +
           "Pictures named in code (code: [...]) must be replaced there first.\n"
         : "") +
-      (unavailable.length ? `\n${unavailable.length} picture(s) were NOT screened (a model gave no verdict): check the moderation outage alerts.\n` : "");
+      (unavailable.length ? `\n${unavailable.length} picture(s) were NOT screened (a model gave no verdict): check the moderation outage alerts.\n` : "") +
+      (paused ? `\nThe screen PAUSED (${paused}); ${todo.length - done} picture(s) not reached. It resumes with --resume once the DeepInfra credit is topped up.\n` : "");
     await require("../lib/email").sendAdminAlert(subject, text).catch((e) => console.error("[screen] email failed: " + e.message));
   }
-  process.exit(unavailable.length ? 2 : 0);
+  process.exit(paused ? 3 : unavailable.length ? 2 : 0);
 }
 
 function quarantine(list) {

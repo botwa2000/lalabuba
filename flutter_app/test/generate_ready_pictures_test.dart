@@ -84,6 +84,19 @@ void main() {
     expect(e.pictures, isNotEmpty);
   });
 
+  test('503 paused (safety check / picture service down) → pausedMsg with pictures', () async {
+    final (e, _) = await _run(503, {'error': 'x', 'code': 'paused', 'pictures': _pics});
+    expect(e.key, 'pausedMsg');
+    expect(e.pictures.length, 3);
+  });
+
+  test('500 paused → pausedMsg; 500 without a code → generationError', () async {
+    expect((await _run(500, {'error': 'x', 'code': 'paused', 'pictures': _pics})).$1.key, 'pausedMsg');
+    final (e, _) = await _run(500, {'error': 'x'});
+    expect(e.key, 'generationError');
+    expect(e.pictures, isEmpty);
+  });
+
   test('older 429 without a code keeps the old message', () async {
     final (e, _) = await _run(429, {'error': 'Too many requests'});
     expect(e.key, 'accountRateLimitError');

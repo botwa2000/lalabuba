@@ -296,12 +296,17 @@ const allowAll = () => { replies = { [POLICY]: ALLOW, [SECOND]: SAFE }; };
     assert.strictEqual(res.code, 503);
     assert.strictEqual(generateCalls.length, 0);
     assert.ok(authEvents.includes("moderation_unavailable"));
+    // Fail softly: code "paused" + ready-made pictures (only /img/g/ library ones), never a drawing.
+    assert.strictEqual(res.body.code, "paused");
+    assert.ok(Array.isArray(res.body.pictures));
+    assert.ok(res.body.pictures.every((p) => String(p.url).startsWith("/img/g/")));
   });
   await t("moderation down at the picture stage → nothing returned", async () => {
     replies = { [POLICY]: (msgs) => (Array.isArray(msgs[1].content) ? DOWN() : ALLOW()), [FALLBACK]: DOWN, [SECOND]: SAFE };
     const res = mkRes(); await handler(mkReq("cat"), res);
     assert.strictEqual(res.code, 503);
     assert.ok(!Buffer.isBuffer(res.body));
+    assert.strictEqual(res.body.code, "paused");
   });
   await t("admin-blocked subject is refused without a model call", async () => {
     cfg.blocked_subjects = JSON.stringify(["bad thing"]);
