@@ -9,6 +9,7 @@ import 'core/drawing_config_service.dart';
 import 'core/l10n/l10n_service.dart';
 import 'core/router/app_router.dart';
 import 'shared/services/analytics_service.dart';
+import 'shared/services/reminder_service.dart';
 import 'shared/services/usage_service.dart';
 
 void main() async {
@@ -49,6 +50,8 @@ void main() async {
       appConfig?.apiBaseUrl ?? 'https://lalabuba.com');
   final initialL10n = await l10nFuture;
   UsageService.lang = initialL10n.locale;
+  // R5: keep a grown-up's daily reminder scheduled (no-op when it is off).
+  unawaited(ReminderService.restore(initialL10n));
 
   // Fire-and-forget: Firebase (App Check + Crashlytics) init is heavy on first
   // launch and blocks the main thread long enough to ANR on slower devices.

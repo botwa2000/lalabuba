@@ -1,8 +1,10 @@
-﻿import 'dart:convert';
+﻿import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../../shared/services/reminder_service.dart';
 import '../../shared/services/usage_service.dart';
 
 const _kLangKey = 'lalabuba_lang';
@@ -83,7 +85,10 @@ class LocaleNotifier extends AsyncNotifier<L10n> {
   Future<void> setLocale(String locale) async {
     UsageService.lang = locale;
     await _storage.write(key: _kLangKey, value: locale);
-    state = AsyncData(await L10n.load(locale));
+    final l10n = await L10n.load(locale);
+    state = AsyncData(l10n);
+    // R5: an enabled daily reminder speaks the new language from tomorrow on.
+    unawaited(ReminderService.restore(l10n));
   }
 
   static String _deviceLocale() {

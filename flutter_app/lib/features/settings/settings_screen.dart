@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/l10n/l10n_service.dart';
 import '../../core/di/providers.dart' show themeModeProvider;
 import '../../services/account_service.dart';
+import '../../shared/services/reminder_service.dart';
 import '../../shared/services/review_prompt_service.dart';
 import '../../shared/services/storage_service.dart';
 import '../../shared/services/feedback_service.dart';
@@ -22,6 +23,7 @@ import '../community/widgets/community_artwork_card.dart' show avatarEmoji;
 import '../account/account_screen.dart';
 import '../account/child_selector_screen.dart';
 import '../account/add_child_screen.dart';
+import 'reminder_sheet.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -239,6 +241,76 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadProfile());
+    _loadReminder();
+  }
+
+  // ── R5: daily reminder, set by a grown-up ─────────────────────────────────
+  bool _reminderOn = false;
+  int _reminderHour = ReminderService.defaultHour;
+
+  Future<void> _loadReminder() async {
+    final on = await ReminderService.isOn();
+    final hour = await ReminderService.hour();
+    if (mounted) setState(() { _reminderOn = on; _reminderHour = hour; });
+  }
+
+  String _hourLabel(BuildContext context, int hour) =>
+      MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay(hour: hour, minute: 0),
+          alwaysUse24HourFormat: MediaQuery.of(context).alwaysUse24HourFormat);
+
+  Widget _buildReminderSection(BuildContext context, L10n l10n) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _SectionHeader(l10n.t('reminderSection')),
+        Card(
+          child: ListTile(
+            key: const Key('reminderTile'),
+            leading: Icon(_reminderOn ? Icons.notifications_active_outlined : Icons.notifications_none_rounded),
+            title: Text(l10n.t('reminderTitle'), style: GoogleFonts.nunito(fontSize: 14, fontWeight: FontWeight.w600)),
+            subtitle: Text(
+              _reminderOn ? l10n.t('reminderOnAt', {'time': _hourLabel(context, _reminderHour)}) : l10n.t('reminderOff'),
+              style: GoogleFonts.nunito(fontSize: 12),
+            ),
+            trailing: const Icon(Icons.lock_outline_rounded, size: 16),
+            onTap: () => _editReminder(context, l10n),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _editReminder(BuildContext context, L10n l10n) async {
+    final ok = await showParentalGate(context, l10n);
+    if (!ok || !context.mounted) return;
+    // null = dismissed, -1 = turn off, else the chosen hour.
+    final choice = await showModalBottomSheet<int>(
+      context: context,
+      useSafeArea: true,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (ctx) => ReminderSheet(
+        l10n: l10n,
+        isOn: _reminderOn,
+        initialHour: _reminderHour,
+        label: (h) => _hourLabel(ctx, h),
+      ),
+    );
+    if (choice == null || !context.mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    if (choice < 0) {
+      await ReminderService.disable();
+      if (mounted) setState(() => _reminderOn = false);
+      return;
+    }
+    final granted = await ReminderService.enable(choice, l10n);
+    if (!mounted) return;
+    if (granted) {
+      setState(() { _reminderOn = true; _reminderHour = choice; });
+      messenger.showSnackBar(SnackBar(content: Text(l10n.t('reminderOnAt', {'time': _hourLabel(this.context, choice)}))));
+    } else {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.t('reminderDenied'))));
+    }
   }
 
   Future<void> _loadProfile() async {
@@ -270,6 +342,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           _buildAccountSection(context, l10n),
           const SizedBox(height: 16),
           _buildCommunitySection(context, l10n),
+          const SizedBox(height: 16),
+          _buildReminderSection(context, l10n),
           const SizedBox(height: 16),
           _buildAboutSection(context, l10n),
         ],

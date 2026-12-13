@@ -7,6 +7,12 @@
     <!-- Voice prompt input (speech_to_text) — captures audio for on-device /
          system speech recognition. Requested at runtime on first mic use. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <!-- R5 daily reminder (flutter_local_notifications): off by default, turned
+         on by a grown-up behind the parental gate. POST_NOTIFICATIONS is asked
+         only then; BOOT_COMPLETED re-arms the daily alarm after a restart.
+         Inexact alarms only: no SCHEDULE_EXACT_ALARM. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <application
         android:label="Lalabuba"
         android:name="${applicationName}"
@@ -38,6 +44,15 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
+        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
+            </intent-filter>
+        </receiver>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
