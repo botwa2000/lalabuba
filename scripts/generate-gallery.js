@@ -52,7 +52,10 @@ async function main() {
   console.log(`Topics: ${topics.join(", ")}`);
   console.log(`Difficulties: ${difficulties.join(", ")}\n`);
 
+  // A bulk job: refused / paused below the DeepInfra children's reserve (lib/deepinfra-budget).
+  const budget = require("../lib/deepinfra-budget");
   let done = 0;
+  try { await budget.runBulk("generate-gallery-script", { capUsd: 1 }, async () => {
   for (const topic of topics) {
     const meta = gallery.TOPIC_META[topic];
     const subjects = meta.subjects;
@@ -62,16 +65,23 @@ async function main() {
       for (let i = 0; i < IMAGES_PER_SLOT; i++) {
         const subject = subjects[(done + i) % subjects.length];
         process.stdout.write(`[${++done}/${total}] ${topic}/${difficulty}: "${subject}" ... `);
+        await budget.checkpoint();
         try {
           const { url } = await gallery.generateAndUpload(subject, difficulty, `${topic}-${difficulty}`);
           await gallery.addToGallery(topic, difficulty, subject, url);
           console.log("✓");
         } catch (err) {
+          if (err instanceof budget.BulkPausedError) throw err;
           console.log(`✗ ${err.message}`);
         }
         if (done < total) await sleep(DELAY_MS);
       }
     }
+  }
+  }); } catch (err) {
+    if (!(err instanceof budget.BulkPausedError)) throw err;
+    console.error(`\nPaused: ${err.message}`);
+    process.exit(2);
   }
 
   console.log("\nDone! Gallery manifest updated at data/gallery.json");
