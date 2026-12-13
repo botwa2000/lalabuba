@@ -357,6 +357,10 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
         seed: seed,
         source: again ? 'again' : (_sourceOverride ?? widget.args.source),
       );
+      // The child left the canvas while the picture was being made: `ref` now
+      // throws StateError ("used after the widget was disposed"), which was
+      // counted as an app error and blocked that session's rating offer (G4).
+      if (!mounted) return;
 
       final minArea = _minAreaFor(difficulty);
       final maxNumbered = _maxNumberedFor(difficulty);
@@ -373,6 +377,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
         palette: paletteColors,
         maxNumbered: maxNumbered,
       );
+      if (!mounted) return;
 
       await ref.read(subscriptionProvider.notifier).recordGeneration();
       unawaited(ref.read(progressProvider.notifier).recordGeneration());
@@ -400,6 +405,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       }
     } catch (e, stack) {
       debugPrint('LALABUBA_PATH: _generate failed: $e');
+      // Left mid-generation: not an error the child saw, and not one to count.
+      if (!mounted && e is StateError) return;
       AnalyticsService.recordError(e, stack);
       ReviewPromptService.instance.recordError();
       AnalyticsService.track('image_generate_failed', {
