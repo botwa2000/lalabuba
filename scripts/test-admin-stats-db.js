@@ -200,6 +200,29 @@ const sum = (rows, k) => rows.reduce((a, r) => a + (r[k] || 0), 0);
     assert.deepStrictEqual([and.completed, and.bySelf, and.byAutofill], [1, 0, 1]);
   });
 
+  await t("scripted browsers (one page, engage within 2 s, nothing else) become bot; people stay", async () => {
+    const at = (d, ms) => new Date(ago(d).getTime() + ms);
+    const visit = async (vh, d, gapMs, extra) => {
+      await event(at(d, 0), "web", null, "human", "app_open", vh);
+      await event(at(d, 0), "web", null, "human", "page_view", vh);
+      await event(at(d, gapMs), "web", null, "human", "engage", vh);
+      if (extra) await event(at(d, 9000), "web", null, "human", extra, vh);
+    };
+    await visit("f-robot", 2, 650);
+    await visit("f-leaves", 2, 650, "page_leave");   // a fast person: the browser says goodbye
+    await visit("f-second", 2, 650, "page_view");    // a second page
+    await visit("f-slow", 2, 4000);                  // reads first, then taps
+    await visit("f-drew", 2, 650); await db.query(
+      "INSERT INTO generation_log (ts, platform, visitor_hash, outcome, traffic) VALUES ($1,'web','f-drew','ok','human')", [ago(2)]);
+    await event(new Date(), "web", null, "human", "page_view", "f-today"); // today is not judged yet
+    await event(new Date(), "web", null, "human", "engage", "f-today");
+    assert.strictEqual(await usage.classifyScriptedWeb(), 1);
+    const { rows } = await db.query("SELECT DISTINCT visitor_hash, traffic FROM usage_events WHERE visitor_hash LIKE 'f-%' ORDER BY 1");
+    assert.deepStrictEqual(rows.map((r) => `${r.visitor_hash}:${r.traffic}`),
+      ["f-drew:human", "f-leaves:human", "f-robot:bot", "f-second:human", "f-slow:human", "f-today:human"]);
+    assert.strictEqual(await usage.classifyScriptedWeb(), 0, "a second run changes nothing");
+  });
+
   console.log(`\n${n} passed`);
   process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });
