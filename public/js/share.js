@@ -5,6 +5,7 @@ import { generatePage } from './generate.js';
 import { renderGeneratedImage } from './canvas.js';
 import { t, getCurrentLang } from './i18n.js';
 import { track } from './analytics.js';
+import { qrDataUrl } from './qr.js';
 
 // One random id per shared picture (subject + seed + image), carried as cid= so
 // the dashboard can count opens per challenge link. Not tied to the person.
@@ -59,9 +60,9 @@ const shareText = () => t('challengeShareText');
 
 export function openShareModal() {
   const url = buildShareUrl();
-  // QR code via free public API — no JS library needed
+  // QR built in the browser: the link is never sent to a third party.
   const qrImg = document.getElementById('qr-image');
-  qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(url)}&margin=10&color=1e1b2e&bgcolor=ffffff`;
+  qrImg.src = qrDataUrl(url);
   document.getElementById('share-link-input').value = url;
   const wa = document.getElementById('share-whatsapp-btn');
   if (wa) wa.href = `https://wa.me/?text=${encodeURIComponent(`${shareText()} ${url}`)}`;

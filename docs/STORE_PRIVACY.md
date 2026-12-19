@@ -10,6 +10,18 @@ website and replaced by **first-party usage statistics** (our own server, our
 own database, never shared). Firebase Crashlytics was already shipping but had
 not been declared — it is now. Typed drawing subjects are now kept 30 days.
 
+What changed in 1.0.33 (2026-12-19, privacy decision: nothing from children
+goes to third parties): **Firebase Crashlytics removed** — uncaught errors are
+counted first-party only (error class, never message or stack, `app_error` →
+`/api/t`). Voice input is **on-device only** (`speech_to_text` `onDevice: true`:
+Android 12+ on-device recognizer, older Android offline-only, iOS
+`requiresOnDeviceRecognition`). Read-aloud pins an on-device TTS voice on
+Android (never `network_required`). Web: fonts self-hosted, challenge QR drawn
+locally (was api.qrserver.com), mic only with on-device recognition, read-aloud
+only with `localService` voices. **Keep the Crash Data / Crash logs
+declarations** while app versions ≤ 1.0.32 are still in use (Play and Apple
+forms cover every live version); drop them once installs on ≤ 1.0.32 are gone.
+
 ## What the app actually does with data
 
 | Data | Sent to | Kept | Purpose | Linked to identity? | Tracking? |
@@ -21,7 +33,9 @@ not been declared — it is now. Typed drawing subjects are now kept 30 days.
 | Android install referrer (`utm_*` of the Play link) | our API, once | 13 months | analytics (acquisition) | No | No |
 | Picture rating 😍/🙂/😕 (one tap after finishing a picture, no text) | our API (`/api/feedback`) | 13 months | analytics (picture quality) | No | No |
 | Grown-ups' feedback: 1–5 ★ + optional comment (Settings → Send feedback, behind parental gate) | our API → team inbox (Brevo, processor) | 13 months | app functionality (support), analytics | No | No |
-| Crash reports | Firebase Crashlytics (Google, processor) | 90 days | app functionality (fix crashes) | No | No |
+| Crash reports (app ≤ 1.0.32 only; removed in 1.0.33) | Firebase Crashlytics (Google, processor) | 90 days | app functionality (fix crashes) | No | No |
+| App error class (1.0.33+, e.g. `timeout`, never message/stack) | our API (`/api/t`, event `error`) | 13 months | app functionality, analytics | No | No |
+| Voice input audio | **on device only** (on-device recognizer) | not stored | app functionality | — | — |
 | App Check token (Play Integrity / App Attest) | our API | not stored | security | No | No |
 | Refused subjects (safety filter: subject, category, install UUID) | our API → AI classifiers on the same provider as generation (processor) | 30 days | app functionality (child safety) | No | No |
 | Reported pictures (generated picture + preset reason, no free text) | our API | until reviewed | app functionality (child safety) | No | No |

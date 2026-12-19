@@ -2031,22 +2031,39 @@ document.getElementById('surprise-button').addEventListener('click', () => {
   const btn = document.getElementById('voice-btn');
   if (!btn) return;
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) return; // unsupported → leave the button hidden
-  btn.hidden = false;
+  // Privacy: on-device recognition only. Without processLocally the browser
+  // streams the child's voice to a cloud speech service (Google / Apple), so
+  // browsers that can't recognise on the device get no 🎤 at all.
+  if (!SR || typeof SR.available !== 'function' || !('processLocally' in SR.prototype)) return;
   const VOICE_LANG = {
     en: 'en-US', de: 'de-DE', es: 'es-ES', fr: 'fr-FR', it: 'it-IT', nl: 'nl-NL',
     pl: 'pl-PL', pt: 'pt-PT', ru: 'ru-RU', tr: 'tr-TR', zh: 'zh-CN', hi: 'hi-IN',
   };
+  const localStatus = async (lang) => {
+    try { return await SR.available({ langs: [lang], processLocally: true }); } catch { return 'unavailable'; }
+  };
+  localStatus(VOICE_LANG[getCurrentLang()] || 'en-US').then((st) => { if (st !== 'unavailable') btn.hidden = false; });
   const label = btn.querySelector('span');
   const setLabel = (key) => { if (label) label.textContent = t(key); };
   let rec = null, listening = false;
   const reset = () => { listening = false; btn.classList.remove('listening'); setLabel('voiceBtnLabel'); };
 
-  btn.addEventListener('click', () => {
+  const fail = () => { listening = false; btn.classList.remove('listening'); setLabel('voiceError'); setTimeout(() => setLabel('voiceBtnLabel'), 1600); };
+  btn.addEventListener('click', async () => {
     if (listening) { try { rec && rec.stop(); } catch {} return; }
+    const lang = VOICE_LANG[getCurrentLang()] || 'en-US';
+    let st = await localStatus(lang);
+    // First use: fetch the on-device language pack (a model download — no audio leaves the device).
+    if (st === 'downloadable' || st === 'downloading') {
+      listening = true; btn.classList.add('listening'); setLabel('voiceListening');
+      try { st = (await SR.install({ langs: [lang], processLocally: true })) ? 'available' : 'unavailable'; } catch { st = 'unavailable'; }
+      listening = false; btn.classList.remove('listening'); setLabel('voiceBtnLabel');
+    }
+    if (st !== 'available') { fail(); return; }
     try {
       rec = new SR();
-      rec.lang = VOICE_LANG[getCurrentLang()] || 'en-US';
+      rec.processLocally = true;
+      rec.lang = lang;
       rec.interimResults = false;
       rec.maxAlternatives = 1;
       rec.onresult = (e) => {
@@ -2060,7 +2077,7 @@ document.getElementById('surprise-button').addEventListener('click', () => {
           pulseDraw();
         }
       };
-      rec.onerror = () => { listening = false; btn.classList.remove('listening'); setLabel('voiceError'); setTimeout(() => setLabel('voiceBtnLabel'), 1600); };
+      rec.onerror = fail;
       rec.onend = () => { if (listening) reset(); };
       listening = true;
       btn.classList.add('listening');
