@@ -139,10 +139,10 @@ t("Play listing parser fails loudly when the page format changes", () => {
 });
 t("every import source declares its credentials", () => {
   assert.deepStrictEqual(imp.SOURCES.map((s) => s.id).sort(),
-    ["asc_analytics", "asc_reviews", "asc_sales", "cf_traffic", "ios_ratings", "play_listing", "play_reports", "play_reviews", "play_tracks", "play_vitals", "search_console", "search_terms"]);
+    ["asc_analytics", "asc_reviews", "asc_sales", "cf_traffic", "ios_ratings", "monday_digest", "play_listing", "play_reports", "play_reviews", "play_tracks", "play_vitals", "search_console", "search_terms"]);
 });
 t("with every credential set, every source is ready (needs() === true, not just truthy)", () => {
-  const keys = ["PLAY_SERVICE_ACCOUNT_JSON", "PLAY_REPORTS_BUCKET", "ASC_ISSUER_ID", "ASC_KEY_ID", "ASC_PRIVATE_KEY", "ASC_VENDOR_NUMBER", "CF_ANALYTICS_TOKEN"];
+  const keys = ["PLAY_SERVICE_ACCOUNT_JSON", "PLAY_REPORTS_BUCKET", "ASC_ISSUER_ID", "ASC_KEY_ID", "ASC_PRIVATE_KEY", "ASC_VENDOR_NUMBER", "CF_ANALYTICS_TOKEN", "BREVO_API_KEY"];
   const saved = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
   for (const k of keys) process.env[k] = "x";
   try {
@@ -499,10 +499,21 @@ t("store-feed hints follow health.imports", () => {
   assert(V.noVitalsNote({ play_vitals: "ok" }).includes("connected ✓"));
   assert(V.noVitalsNote({}).includes("Reporting API"));
 });
+t("sections load lazily: only their own parts, the work list shows 30 first", () => {
+  const html = require("../lib/render-admin-stats").renderAdminStatsPage();
+  const { PARTS } = require("../lib/stats");
+  assert(html.includes("new IntersectionObserver(") && html.includes('"&parts=" + s.parts.join(",")'));
+  const asked = [...html.matchAll(/parts: \[([^\]]*)\]/g)].flatMap((m) => m[1].split(",").map((x) => x.trim().replace(/"/g, "")));
+  assert(asked.length > 20);
+  for (const p of asked) assert(PARTS.includes(p), "unknown part " + p);
+  assert(html.includes("tWl.items.slice(0, 30)") && html.includes("data-wl-more"));
+  assert(html.includes("visible[s.id] && loaded[s.id] === qkey"), "auto-refresh redraws only loaded, visible sections");
+  new Function(html.match(/<script[^>]*>([\s\S]*)<\/script>/)[1]); // the page script parses
+});
 t("load() reports the status of a failed request and refreshes politely", () => {
   const html = require("../lib/render-admin-stats").renderAdminStatsPage();
   assert(html.includes('if (!r.ok) throw new Error("HTTP " + r.status);'));
-  assert(/\$\("meta"\)\.textContent = "";/.test(html));
+  assert(html.includes('<a data-retry="'), "a failed section offers Try again");
   assert(html.includes("60 * 1000") && !html.includes("5 * 60 * 1000"));
   assert(html.includes("/^(INPUT|SELECT)$/.test(a.tagName)"));
 });
@@ -681,6 +692,55 @@ console.log("t.js returning bucket (M2)");
     assert.strictEqual(runPage(store, { today: "2026-12-20T08:00:00Z" }), "d8");
     assert.strictEqual(store.lb_seen, "2026-12-04", "the first date is kept, never sent");
   });
+}
+
+console.log("stats-extra.js (owner panels, 2026-12-19)");
+{
+  const ex = require("../lib/stats-extra");
+  t("weeks start on Monday 00:00 UTC", () => {
+    assert.strictEqual(ex._mondayOf(new Date("2026-12-19T23:00:00Z")).toISOString(), "2026-12-14T00:00:00.000Z"); // Saturday
+    assert.strictEqual(ex._mondayOf(new Date("2026-12-21T00:00:00Z")).toISOString(), "2026-12-21T00:00:00.000Z"); // Monday
+    assert.strictEqual(ex._mondayOf(new Date("2026-12-20T12:00:00Z")).toISOString(), "2026-12-14T00:00:00.000Z"); // Sunday
+  });
+  t("origin channels: first-touch source → readable name", () => {
+    assert.strictEqual(ex._originOf({ platform: "web", acq_source: "google.com", acq_medium: "referral" }), "Google");
+    assert.strictEqual(ex._originOf({ platform: "android", acq_source: "google-play", acq_medium: "organic" }), "Google Play (organic)");
+    assert.strictEqual(ex._originOf({ platform: "ios", acq_source: null }), "App Store");
+    assert.strictEqual(ex._originOf({ platform: "web", acq_source: "print", acq_medium: "qr" }), "Printed sheet (QR)");
+    assert.strictEqual(ex._originOf({ platform: "app", acq_source: "" }), "Old app build");
+    assert.strictEqual(ex._originOf({ platform: "web", acq_source: "pinterest.com" }), "Pinterest");
+  });
+  t("page paths: full Search Console URLs and our paths compare equal", () => {
+    assert.strictEqual(ex._pathOf("https://lalabuba.com/de/ausmalbilder/hund/"), "/de/ausmalbilder/hund");
+    assert.strictEqual(ex._pathOf("https://lalabuba.com/"), "/");
+  });
+  t("scorecard ratios are null without a base, never NaN", () => {
+    assert.strictEqual(ex._metricValue("firstColour", { opens: 0, fills: 0 }), null);
+    assert.strictEqual(ex._metricValue("appD7", { d7: [1, 4] }), 0.25);
+    assert.strictEqual(ex._metricValue("webReturn", { webVisits: 10, webReturning: 2 }), 0.2);
+    assert.strictEqual(ex._metricValue("wac", undefined), null);
+  });
+  // Monday digest: sends once per week, only on Mondays, and fails loudly if the mail does not go.
+  const db = require("../lib/db"), realQuery = db.query, realDigest = ex.digest;
+  let status = "";
+  db.query = async (sql) => (/store_import_status/.test(sql) ? { rows: status ? [{ detail: status }] : [] } : { rows: [] });
+  ex.digest = async () => ({ period: "2026-12-14 → 2026-12-20", text: "x" });
+  const mails = [];
+  const send = async (subject) => { mails.push(subject); return { ok: true }; };
+  try {
+    const sun = await imp._sendMondayDigest({ now: new Date("2026-12-20T04:30:00Z"), send });
+    assert.strictEqual(mails.length, 0, "no mail on a Sunday"); assert.match(sun, /next: Monday/);
+    const mon = await imp._sendMondayDigest({ now: new Date("2026-12-21T04:30:00Z"), send });
+    assert.strictEqual(mon, "sent for week 2026-12-14"); assert.strictEqual(mails.length, 1);
+    status = mon;
+    await imp._sendMondayDigest({ now: new Date("2026-12-21T09:00:00Z"), send });
+    assert.strictEqual(mails.length, 1, "a second run the same Monday sends nothing");
+    const tue = await imp._sendMondayDigest({ now: new Date("2026-12-22T04:30:00Z"), send });
+    assert.strictEqual(mails.length, 1); assert.match(tue, /^sent for week 2026-12-14/, "the sent week stays visible");
+    status = "";
+    await assert.rejects(imp._sendMondayDigest({ now: new Date("2026-12-28T04:30:00Z"), send: async () => ({ ok: false }) }), /not sent/);
+    n++; console.log("  ✓ Monday digest: once per week, Mondays only, failed mail is an import error");
+  } finally { db.query = realQuery; ex.digest = realDigest; }
 }
 
 console.log(`\n${n} passed`);

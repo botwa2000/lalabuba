@@ -4,6 +4,8 @@
 //
 // GET  ?range=today|7d|30d|90d|12m|day|week|month|ytd|custom[&at=YYYY-MM-DD][&from=…&to=…]
 //      &platform=all|web|ios|android&traffic=human|all[&bucket=day|week|month]
+//      [&parts=a,b,…] → only those parts (lib/stats.js PARTS; the page loads its
+//      sections lazily); without parts every legacy part.
 //      → aggregates (lib/stats.js). traffic=human (default) counts people only,
 //      traffic=all counts every row; health.traffic lists every class either way.
 //      Without bucket the period picks one: day ≤ 31 days, week ≤ 120, else month.
@@ -39,7 +41,7 @@ module.exports = async function adminStatsHandler(req, res, url) {
         const j = await getJourney(q("journey"));
         return j ? send(res, 200, j) : send(res, 400, { error: "Bad install id" });
       }
-      const stats = await getStats({ range: q("range"), platform: q("platform"), at: q("at"), from: q("from"), to: q("to"), traffic: q("traffic"), bucket: q("bucket") });
+      const stats = await getStats({ range: q("range"), platform: q("platform"), at: q("at"), from: q("from"), to: q("to"), traffic: q("traffic"), bucket: q("bucket"), parts: q("parts") });
       return send(res, 200, stats);
     }
     if (req.method === "POST") {
