@@ -335,7 +335,19 @@ workflows:
       - name: Get Flutter dependencies + applesimutils
         script: |
           flutter pub get
-          brew tap wix/brew >/dev/null && brew install applesimutils >/dev/null || echo "applesimutils install failed"
+          # Output goes to an artifact: a silent failure here cost two runs (12-19).
+          LOG="$CM_BUILD_DIR/reminder_tools.log"
+          { brew --version; brew tap wix/brew; brew trust wix/brew || true; brew install wix/brew/applesimutils; } > "$LOG" 2>&1 || true
+          if ! command -v applesimutils; then
+            # Fallback: build it from source.
+            { git clone --depth 1 https://github.com/wix/AppleSimulatorUtils /tmp/asu && cd /tmp/asu \
+              && PROJ=$(find . -name 'applesimutils.xcodeproj' | head -1) \
+              && xcodebuild -project "$PROJ" -scheme applesimutils -configuration Release -derivedDataPath /tmp/asu/dd CODE_SIGN_IDENTITY=- build \
+              && mkdir -p "$HOME/asu" && cp "$(find /tmp/asu/dd -type f -name applesimutils -perm +111 | head -1)" "$HOME/asu/applesimutils"; } >> "$LOG" 2>&1 || true
+            echo "PATH=$HOME/asu:$PATH" >> $CM_ENV
+            export PATH="$HOME/asu:$PATH"
+          fi
+          applesimutils --version >> "$LOG" 2>&1 || { tail -40 "$LOG"; exit 1; }
       - name: Boot an iPhone simulator
         script: |
           UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for r,v in sorted(d.items(), reverse=True) if 'iOS' in r for x in v if x['name'].startswith('iPhone')))")
