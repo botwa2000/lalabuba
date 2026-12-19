@@ -335,6 +335,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ),
       ),
       body: ListView(
+        key: const Key('settingsList'),
         padding: const EdgeInsets.all(16),
         children: [
           _buildDisplaySection(context, l10n),

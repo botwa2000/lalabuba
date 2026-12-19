@@ -90,7 +90,16 @@ void main() {
     // ── 1. Settings → the reminder section ──────────────────────────────────
     appRouter.push(Routes.settings);
     final tile = find.byKey(const Key('reminderTile'));
-    await waitFor(() => tile.evaluate().isNotEmpty, 'reminder tile');
+    // Settings is a lazy ListView: on a shorter screen (iPhone simulator) the
+    // tile is not built until the list is scrolled towards it.
+    final list = find.byKey(const Key('settingsList'));
+    await waitFor(() => list.evaluate().isNotEmpty, 'settings list');
+    await idle(const Duration(milliseconds: 600));
+    for (var i = 0; i < 30 && tile.evaluate().isEmpty; i++) {
+      await tester.drag(list, const Offset(0, -300));
+      await idle(const Duration(milliseconds: 300));
+    }
+    await waitFor(() => tile.evaluate().isNotEmpty, 'reminder tile', seconds: 10);
     await tester.ensureVisible(tile);
     await idle(const Duration(seconds: 1));
     check('reminder_tile', tile.evaluate().length, 1);
