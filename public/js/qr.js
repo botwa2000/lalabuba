@@ -1,4 +1,4 @@
-import qrcode from './vendor/qrcode.mjs';
+import qrcode from './vendor/qrcode.js';
 
 // QR as an SVG data URL (error correction M, 4-module quiet zone, app ink colour).
 export function qrDataUrl(text) {

@@ -43,6 +43,19 @@ for (const f of files) {
 const clientBad = bad.filter((b) => b.startsWith('public'));
 ok(clientBad.length === 0, 'third-party loads in public/: ' + [...new Set(clientBad)].join(', '));
 
+// Every JS file the browser imports must be served as JavaScript: an unknown
+// extension (e.g. .mjs before 2026-12-19) is octet-stream and kills main.js.
+const mime = readFileSync(join(ROOT, 'server.js'), 'utf8');
+for (const f of files.filter((f) => f.includes('public'))) {
+  const ext = f.slice(f.lastIndexOf('.'));
+  if (ext === '.mjs' || ext === '.js') ok(mime.includes(`"${ext}": "application/javascript`), 'server MIME for ' + ext);
+}
+for (const f of files.filter((f) => /public[\\/]js[\\/].*\.m?js$/.test(f))) {
+  for (const m of readFileSync(f, 'utf8').matchAll(/^\s*import\s[^'"]*['"](\.{1,2}\/[^'"]+)['"]/gm)) {
+    ok(/\.js(\?[^/]*)?$/.test(m[1]), `${relative(ROOT, f)} imports ${m[1]} — use a .js extension`);
+  }
+}
+
 // Voice input must be on-device only; narration only with a local voice.
 const main = readFileSync(join(ROOT, 'public/js/main.js'), 'utf8');
 ok(/processLocally' in SR\.prototype/.test(main) && /rec\.processLocally = true/.test(main), 'voice input requires on-device recognition');
