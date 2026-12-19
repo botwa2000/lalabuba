@@ -135,6 +135,9 @@ void main() {
       check('reminder_on_before_answer', await ReminderService.isOn(), false);
     } else {
       // ── 4b. Permission granted beforehand: on, saved and scheduled ─────────
+      // No pause here: the snackbar closes itself after a few seconds.
+      // ignore: avoid_print
+      print('FLOW_SHOT 11b-after-turn-on');
       await waitFor(() => find.byType(SnackBar).evaluate().isNotEmpty, 'confirmation snackbar', seconds: 20);
       await shot('12-on');
       check('reminder_on', await ReminderService.isOn(), true);

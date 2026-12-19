@@ -362,8 +362,17 @@ workflows:
             return $RC
           }
           run "$CM_BUILD_DIR/reminder_1_alert.log"; RC1=$?
+          # Run 1 leaves the system alert unanswered: it survives into run 2 and
+          # `flutter test` uninstalls the app, dropping any grant. So restart the
+          # simulator (clears the alert) and grant with the app installed; run 2
+          # then installs over it, which keeps the permission.
           echo ">>> granting notifications to com.lalabuba.lalabuba"
-          applesimutils --byId "$SIM_UDID" --bundle com.lalabuba.lalabuba --setPermissions notifications=YES || echo "grant failed"
+          xcrun simctl shutdown "$SIM_UDID" || true
+          xcrun simctl boot "$SIM_UDID"; xcrun simctl bootstatus "$SIM_UDID" -b
+          xcrun simctl install "$SIM_UDID" build/ios/iphonesimulator/Runner.app
+          applesimutils --byId "$SIM_UDID" --bundle com.lalabuba.lalabuba --setPermissions notifications=YES > "$CM_BUILD_DIR/reminder_grant.log" 2>&1
+          echo "grant exit=$?" | tee -a "$CM_BUILD_DIR/reminder_grant.log"
+          sleep 5
           run "$CM_BUILD_DIR/reminder_2_granted.log" --dart-define=REMINDER_GRANTED=true; RC2=$?
           echo "RESULT alert_run=$RC1 granted_run=$RC2"
           [ $RC1 -eq 0 ] && [ $RC2 -eq 0 ]
