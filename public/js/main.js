@@ -28,7 +28,7 @@ import {
 import { generatePage, requestGeneratedImage } from './generate.js';
 import { initDrawingTool, setPaintEndCallback, setStrokeEndCallback, updateDrawCanvasMode, creditDrawPenSticker } from './drawing.js';
 import { numberedCapFor, pickMeaningfulTargets, freeComplete, isCovered } from './completion-core.js';
-import { initShareHandlers, loadFromShare, challengeCid } from './share.js';
+import { initShareHandlers, loadFromShare, challengeCid } from './share.js?v=435';
 import { initAdvent, openAdvent, refreshAdventEntry, fillCelebrationAdvent } from './advent.js';
 import { initDailyPicture, refreshDailyPicture, fillCelebrationTeaser } from './daily-pic.js';
 import { initReportPicture } from './report.js';

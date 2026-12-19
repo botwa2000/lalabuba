@@ -5,7 +5,7 @@ import { generatePage } from './generate.js';
 import { renderGeneratedImage } from './canvas.js';
 import { t, getCurrentLang } from './i18n.js';
 import { track } from './analytics.js';
-import { qrDataUrl } from './qr.js';
+import { qrDataUrl } from './qr.js?v=435';
 
 // One random id per shared picture (subject + seed + image), carried as cid= so
 // the dashboard can count opens per challenge link. Not tied to the person.
