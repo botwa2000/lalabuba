@@ -200,6 +200,24 @@ const sum = (rows, k) => rows.reduce((a, r) => a + (r[k] || 0), 0);
     assert.deepStrictEqual([and.completed, and.bySelf, and.byAutofill], [1, 0, 1]);
   });
 
+  await t("Play ratings: unknown is not 0, reviews stay the floor, report state reaches the panel", async () => {
+    const put = (day, metric, v) => db.query("INSERT INTO store_daily (day, platform, metric, value) VALUES ($1,'android',$2,$3) ON CONFLICT (day, platform, metric) DO UPDATE SET value = EXCLUDED.value", [isoDay(day), metric, v]);
+    const android = async () => (await stats.getStats({ range: "7d" })).store.reviews.perPlatform.android;
+    await db.query("DELETE FROM store_daily WHERE platform = 'android' AND metric LIKE 'rating%'");
+    await db.query("DELETE FROM store_reviews WHERE platform = 'android'");
+    await put(ago(1), "rating_count_total", 0); // what imports before 2026-12-20 stored
+    await put(ago(0), "report_files:ratings", 0); await put(ago(0), "report_files:reviews", 0);
+    let a = await android();
+    assert.deepStrictEqual([a.ratings, a.avg, a.written, a.reportFiles], [null, null, 0, { ratings: 0, reviews: 0 }]);
+    const add = (rid, rating, body) => db.query("INSERT INTO store_reviews (platform, review_id, created_at, rating, body) VALUES ('android',$1,$2,$3,$4)", [rid, ago(1), rating, body]);
+    await add("r1", 5, "Great"); await add("r2", 3, null); // r2 = stars without text
+    a = await android();
+    assert.deepStrictEqual([a.ratings, a.written, a.ratingsIsWrittenOnly, a.avg], [2, 1, true, 4]);
+    await put(ago(0), "rating_count_total", 12); await put(ago(0), "rating_avg_total", 4.5);
+    a = await android();
+    assert.deepStrictEqual([a.ratings, a.avg, a.ratingsIsWrittenOnly], [12, 4.5, undefined]);
+  });
+
   await t("scripted browsers (one page, engage within 2 s, nothing else) become bot; people stay", async () => {
     const at = (d, ms) => new Date(ago(d).getTime() + ms);
     const visit = async (vh, d, gapMs, extra) => {

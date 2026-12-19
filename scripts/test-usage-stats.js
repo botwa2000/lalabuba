@@ -122,10 +122,10 @@ t("Play listing parser: rated app → count, avg, histogram", () => {
   assert.deepStrictEqual(Object.keys(r.histogram).sort(), ["1", "2", "3", "4", "5"]);
   assert.strictEqual(r.histogram["5"], 40712313);
 });
-t("Play listing parser: no public rating yet → 0, not an error", () => {
+t("Play listing parser: no public rating yet → unknown (null), not 0 and not an error", () => {
   const fs = require("fs"), path = require("path");
   const r = imp._parsePlayListing(fs.readFileSync(path.join(__dirname, "fixtures/play-listing-unrated.html"), "utf8"));
-  assert.deepStrictEqual([r.count, r.avg, r.name], [0, null, "Lalabuba: Kids Coloring"]);
+  assert.deepStrictEqual([r.count, r.avg, r.name], [null, null, "Lalabuba: Kids Coloring"]);
 });
 t("Play listing parser: install count = the triple matching the visible bucket", () => {
   const fs = require("fs"), path = require("path");
