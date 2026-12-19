@@ -48,7 +48,7 @@
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Lalabuba uses the microphone so you can say what you want to color instead of typing.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Lalabuba turns what you say into a coloring page idea using speech recognition.</string>
+	<string>Lalabuba turns what you say into a coloring page idea using speech recognition on this device. The recording never leaves the device.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>

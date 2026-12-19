@@ -22,7 +22,7 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('refusal flow: refused → idea → finish card → empty home', (tester) async {
-    // The app installs its own FlutterError.onError (Crashlytics): restore the
+    // The app installs its own FlutterError.onError (error counting): restore the
     // test framework's before any assertion, so failures report cleanly.
     final testOnError = FlutterError.onError;
     final failures = <String>[];

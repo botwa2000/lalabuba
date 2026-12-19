@@ -36,9 +36,10 @@ dependencies:
   # regions where fonts.gstatic.com is blocked (e.g. China / zh locale).
   google_fonts: ^8.2.0
 
-  # Crash reporting (usage stats are first-party: lib/shared/services/usage_service.dart)
+  # Firebase core for App Check only. No Crashlytics (privacy, 2026-12-19): app
+  # errors are counted first-party (AnalyticsService.recordError → /api/t), and
+  # native crash stacks come from Play Console vitals / App Store Connect.
   firebase_core: ^4.12.1
-  firebase_crashlytics: ^5.2.6
 
   # Utils
   path_provider: ^2.1.6

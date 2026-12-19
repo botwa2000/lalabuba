@@ -119,6 +119,11 @@ class _VoiceInputButtonState extends State<VoiceInputButton> {
         listenFor: const Duration(seconds: 10),
         pauseFor: const Duration(seconds: 3),
         partialResults: true, // accumulate words even before a final event
+        // Privacy: recognise on the device only — the child's voice never goes
+        // to a cloud speech service. Android 12+ uses the on-device recognizer,
+        // older Android the offline-only engine; iOS requiresOnDeviceRecognition
+        // (errors where unsupported → the error state below).
+        onDevice: true,
       ),
       onResult: (r) {
         final text = r.recognizedWords.trim();

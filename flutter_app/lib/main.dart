@@ -53,10 +53,9 @@ void main() async {
   // R5: keep a grown-up's daily reminder scheduled (no-op when it is off).
   unawaited(ReminderService.restore(initialL10n));
 
-  // Fire-and-forget: Firebase (App Check + Crashlytics) init is heavy on first
-  // launch and blocks the main thread long enough to ANR on slower devices.
-  // runApp must not be gated on it. Dart errors before Crashlytics is ready
-  // are an acceptable tradeoff vs a black-screen ANR on every cold start.
+  // Fire-and-forget: Firebase (App Check) init is heavy on first launch and
+  // blocks the main thread long enough to ANR on slower devices. runApp must
+  // not be gated on it. Error counting is hooked up inside the same init.
   unawaited(() async {
     try {
       await AnalyticsService.init(enabled: appConfig?.analyticsEnabled ?? true);
