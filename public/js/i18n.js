@@ -225,6 +225,7 @@ const TRANSLATIONS = {
     pausedMsg: "Drawing is paused right now. Color one of these ready-made pictures meanwhile:",
     coloringHint: "👆 Tap a color below, then click any numbered region to fill it!",
     tapHere: "Tap here!",
+    printFoot: "A new picture to color every day — scan or visit lalabuba.com",
     nudge25: "Great start! Keep going 🌟",
     nudge50: "Halfway! Almost there 💪",
     nudge75: "Almost done! Your reward 🎁",
@@ -689,6 +690,7 @@ const TRANSLATIONS = {
     pausedMsg: "Neue Bilder sind gerade pausiert. Mal solange eins von diesen fertigen Bildern aus:",
     coloringHint: "👆 Farbe unten antippen, dann einen nummerierten Bereich klicken!",
     tapHere: "Hier tippen!",
+    printFoot: "Jeden Tag ein neues Ausmalbild — scannen oder lalabuba.com besuchen",
     finishNeedsColor: "Male zuerst eine Fläche aus, dann tippe auf „Ich bin fertig!“ 🎨",
     celebAgain: "🎲 Nochmal", celebShare: "🖼️ Teilen", celebPrint: "🖨️ Drucken",
     celebJournalSaved: "✨ In deinem Tagebuch gespeichert!",
@@ -1171,6 +1173,7 @@ const TRANSLATIONS = {
     pausedMsg: "Рисование сейчас на паузе. А пока раскрась одну из этих готовых картинок:",
     coloringHint: "👆 Выбери цвет внизу, затем нажми на область с цифрой!",
     tapHere: "Нажми сюда!",
+    printFoot: "Каждый день новая раскраска — сканируй или заходи на lalabuba.com",
     finishNeedsColor: "Сначала раскрась одну область, потом нажми «Я закончил!» 🎨",
     celebAgain: "🎲 Ещё раз", celebShare: "🖼️ Поделиться", celebPrint: "🖨️ Печать",
     celebJournalSaved: "✨ Добавлено в твой дневник!",
@@ -1653,6 +1656,7 @@ const TRANSLATIONS = {
     pausedMsg: "Le dessin est en pause pour le moment. En attendant, colorie l'un de ces dessins tout prêts :",
     coloringHint: "👆 Touche une couleur en bas, puis clique une zone numérotée!",
     tapHere: "Touche ici !",
+    printFoot: "Un nouveau coloriage chaque jour — scanne ou va sur lalabuba.com",
     finishNeedsColor: "Colorie d'abord une zone, puis touche « J'ai fini ! » 🎨",
     celebAgain: "🎲 Encore", celebShare: "🖼️ Partager", celebPrint: "🖨️ Imprimer",
     celebJournalSaved: "✨ Ajouté à ton journal !",
@@ -2135,6 +2139,7 @@ const TRANSLATIONS = {
     pausedMsg: "Dibujar está en pausa ahora mismo. Mientras tanto, colorea uno de estos dibujos ya listos:",
     coloringHint: "👆 ¡Toca un color abajo, luego haz clic en una zona numerada!",
     tapHere: "¡Toca aquí!",
+    printFoot: "Un dibujo nuevo para colorear cada día — escanea o visita lalabuba.com",
     finishNeedsColor: "Primero colorea una zona y luego toca «¡Terminé!» 🎨",
     celebAgain: "🎲 Otra vez", celebShare: "🖼️ Compartir", celebPrint: "🖨️ Imprimir",
     celebJournalSaved: "✨ ¡Guardado en tu diario!",
@@ -2617,6 +2622,7 @@ const TRANSLATIONS = {
     pausedMsg: "Desenhar está em pausa agora. Enquanto isso, pinte um destes desenhos prontos:",
     coloringHint: "👆 Toque em uma cor abaixo, depois clique em uma zona numerada!",
     tapHere: "Toque aqui!",
+    printFoot: "Um desenho novo para colorir todo dia — escaneie ou visite lalabuba.com",
     finishNeedsColor: "Pinte uma área primeiro e depois toque em “Terminei!” 🎨",
     celebAgain: "🎲 De novo", celebShare: "🖼️ Compartilhar", celebPrint: "🖨️ Imprimir",
     celebJournalSaved: "✨ Salvo no seu diário!",
@@ -3099,6 +3105,7 @@ const TRANSLATIONS = {
     pausedMsg: "Il disegno è in pausa in questo momento. Nel frattempo colora uno di questi disegni già pronti:",
     coloringHint: "👆 Tocca un colore in basso, poi clicca una zona numerata!",
     tapHere: "Tocca qui!",
+    printFoot: "Un nuovo disegno da colorare ogni giorno — scansiona o visita lalabuba.com",
     finishNeedsColor: "Colora prima un'area, poi tocca «Ho finito!» 🎨",
     celebAgain: "🎲 Ancora", celebShare: "🖼️ Condividi", celebPrint: "🖨️ Stampa",
     celebJournalSaved: "✨ Aggiunto al tuo diario!",
@@ -3581,6 +3588,7 @@ const TRANSLATIONS = {
     pausedMsg: "Tekenen is nu even gepauzeerd. Kleur intussen een van deze kant-en-klare kleurplaten:",
     coloringHint: "👆 Tik een kleur hieronder en klik dan een genummerd vlak!",
     tapHere: "Tik hier!",
+    printFoot: "Elke dag een nieuwe kleurplaat — scan of ga naar lalabuba.com",
     finishNeedsColor: "Kleur eerst een vlak en tik dan op „Ik ben klaar!” 🎨",
     celebAgain: "🎲 Nog een", celebShare: "🖼️ Delen", celebPrint: "🖨️ Printen",
     celebJournalSaved: "✨ Bewaard in je dagboek!",
@@ -4063,6 +4071,7 @@ const TRANSLATIONS = {
     pausedMsg: "Rysowanie jest teraz wstrzymane. W międzyczasie pokoloruj jeden z tych gotowych obrazków:",
     coloringHint: "👆 Dotknij kolor poniżej, potem kliknij obszar z numerem!",
     tapHere: "Dotknij tutaj!",
+    printFoot: "Codziennie nowa kolorowanka — zeskanuj lub wejdź na lalabuba.com",
     finishNeedsColor: "Najpierw pokoloruj jedno pole, potem dotknij „Gotowe!” 🎨",
     celebAgain: "🎲 Jeszcze raz", celebShare: "🖼️ Udostępnij", celebPrint: "🖨️ Drukuj",
     celebJournalSaved: "✨ Zapisano w twoim dzienniku!",
@@ -4545,6 +4554,7 @@ const TRANSLATIONS = {
     pausedMsg: "Çizim şu anda duraklatıldı. Bu arada bu hazır resimlerden birini boya:",
     coloringHint: "👆 Aşağıdan bir renk seç, sonra numaralı bir alana tıkla!",
     tapHere: "Buraya dokun!",
+    printFoot: "Her gün yeni bir boyama sayfası — tara ya da lalabuba.com'a gir",
     finishNeedsColor: "Önce bir alanı boya, sonra “Bitirdim!”e dokun 🎨",
     celebAgain: "🎲 Tekrar", celebShare: "🖼️ Paylaş", celebPrint: "🖨️ Yazdır",
     celebJournalSaved: "✨ Günlüğüne eklendi!",
@@ -5027,6 +5037,7 @@ const TRANSLATIONS = {
     pausedMsg: "绘画暂时暂停了。先给这些现成的图涂色吧：",
     coloringHint: "👆 点击下方颜色，再点击有数字的区域！",
     tapHere: "点这里！",
+    printFoot: "每天一张新的涂色画 — 扫码或访问 lalabuba.com",
     finishNeedsColor: "先给一块区域涂色，然后点“我画完了！” 🎨",
     celebAgain: "🎲 再来一张", celebShare: "🖼️ 分享", celebPrint: "🖨️ 打印",
     celebJournalSaved: "✨ 已保存到你的日记！",
@@ -5509,6 +5520,7 @@ const TRANSLATIONS = {
     pausedMsg: "अभी चित्र बनाना रुका हुआ है। तब तक इनमें से किसी तैयार तस्वीर में रंग भरो:",
     coloringHint: "👆 नीचे से एक रंग चुनो, फिर नंबर वाले क्षेत्र पर क्लिक करो!",
     tapHere: "यहाँ टैप करो!",
+    printFoot: "हर दिन रंग भरने के लिए एक नई तस्वीर — स्कैन करें या lalabuba.com पर जाएँ",
     finishNeedsColor: "पहले एक हिस्सा रंगो, फिर “मैंने पूरा कर लिया!” पर टैप करो 🎨",
     celebAgain: "🎲 फिर से", celebShare: "🖼️ साझा करें", celebPrint: "🖨️ प्रिंट",
     celebJournalSaved: "✨ तुम्हारी डायरी में जुड़ गया!",
@@ -5945,6 +5957,12 @@ export function applyTranslations() {
   if (activeOption && codeEl) codeEl.textContent = activeOption.dataset.code;
   document.querySelectorAll('.lang-option').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.lang === currentLang);
+  });
+
+  // Printed sheets (growth plan R7): the QR opens the home page in this language.
+  document.querySelectorAll('[data-print-qr]').forEach(img => {
+    const qr = `/img/qr/print-${currentLang}.svg`;
+    if (img.getAttribute('src') !== qr) img.setAttribute('src', qr);
   });
 
   document.documentElement.lang = currentLang;

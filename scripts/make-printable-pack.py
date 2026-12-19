@@ -20,6 +20,7 @@ import sys
 import urllib.request
 
 import fitz  # PyMuPDF
+import segno  # QR code on every page (growth plan R7): pip install segno
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -32,11 +33,13 @@ M = 40  # page margin
 NODE = r"""
 const p = require('./lib/printables');
 const g = require('./lib/gallery');
+const pf = require('./lib/print-footer');
 const id = process.argv[1] || 'christmas';
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const out = {};
 for (const l of p.langsOf(id)) out[l] = {
   s: p.strings(l, id), app: p.pdfAppUrl(l, id), pdf: p.pdfPath(l, id),
+  qr: pf.qrUrl(l, p.pack(id).utm), qrText: pf.text(l),
   pics: p.pack(id).pictures.map((x) => ({ file: x.file, label: cap(l === 'en' ? x.subject : g.subjectLabel(l, x.subject)) })),
 };
 process.stdout.write(JSON.stringify(out));
@@ -52,6 +55,7 @@ CSS = f"""
 .name {{ font-size: 15px; color: #222; }}
 .cap {{ font-size: 10px; color: #888; text-align: right; }}
 .foot {{ font-size: 10px; color: #666; text-align: center; }}
+.qrt {{ font-size: 10px; color: #444; text-align: right; }}
 """
 
 
@@ -79,10 +83,29 @@ def esc(s):
     return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
+QR = 54  # pt ≈ 19 mm: version-4 code, scans from paper at arm's length
+
+
+def qr_pdf(url):
+    """The QR code as a one-page vector PDF, drawn onto each page with show_pdf_page."""
+    buf = io.BytesIO()
+    segno.make(url, error="m", micro=False).save(buf, kind="svg", border=2, xmldecl=False, omitsize=True)
+    return fitz.open("pdf", fitz.open("svg", buf.getvalue()).convert_to_pdf())
+
+
+def qr_foot(page, d, qr, arch, y):
+    """Growth plan R7: QR at the bottom right + one line beside it; both open the app."""
+    r = fitz.Rect(W - M - QR, y, W - M, y + QR)
+    page.show_pdf_page(r, qr, 0)
+    page.insert_link({"kind": fitz.LINK_URI, "from": r, "uri": d["qr"]})
+    box(page, fitz.Rect(M, y + QR / 2 - 8, W - M - QR - 8, y + QR / 2 + 10), f'<p class="qrt">{esc(d["qrText"])}</p>', arch)
+
+
 def build(lang, d, images, arch):
     s = d["s"]
     doc = fitz.open()
     xrefs = {}
+    qr = qr_pdf(d["qr"])
 
     # ── Cover: title, thumbnails of every page, licence + link ──
     cover = doc.new_page(width=W, height=H)
@@ -100,20 +123,22 @@ def build(lang, d, images, arch):
         rect = fitz.Rect(x, y, x + t, y + t)
         xrefs[p["file"]] = cover.insert_image(rect, stream=images[p["file"]])
         cover.draw_rect(rect, color=(0.85, 0.82, 0.95), width=0.8)
-    box(cover, fitz.Rect(M, 760, W - M, 778), f'<p class="small">{esc(s["pdfLicense"])}</p>', arch)
-    box(cover, fitz.Rect(M, 780, W - M, 800), f'<p class="foot">{esc(s["pdfFooter"])}</p>', arch)
-    cover.insert_link({"kind": fitz.LINK_URI, "from": fitz.Rect(M, 778, W - M, 802), "uri": d["app"]})
+    box(cover, fitz.Rect(M, 744, W - M, 760), f'<p class="small">{esc(s["pdfLicense"])}</p>', arch)
+    box(cover, fitz.Rect(M, 760, W - M, 778), f'<p class="foot">{esc(s["pdfFooter"])}</p>', arch)
+    cover.insert_link({"kind": fitz.LINK_URI, "from": fitz.Rect(M, 758, W - M, 780), "uri": d["app"]})
+    qr_foot(cover, d, qr, arch, 782)
 
-    # ── One picture per page: name line, caption, picture, footer link ──
+    # ── One picture per page: name line, caption, picture, footer link, QR (R7) ──
     side = W - 2 * M
     for p in d["pics"]:
         page = doc.new_page(width=W, height=H)
         box(page, fitz.Rect(M, 38, M + 280, 60), f'<p class="name">{esc(s["pdfName"])} ____________________</p>', arch)
         box(page, fitz.Rect(M + 270, 44, W - M, 60), f'<p class="cap">{esc(p["label"])}</p>', arch)
-        y = 70 + (790 - 70 - side) / 2  # centred between the name line and the footer
+        y = 70 + (700 - 70 - side) / 2  # centred between the name line and the footer band
         page.insert_image(fitz.Rect(M, y, M + side, y + side), xref=xrefs[p["file"]])
-        box(page, fitz.Rect(M, 800, W - M, 818), f'<p class="foot">{esc(s["pdfFooter"])}</p>', arch)
-        page.insert_link({"kind": fitz.LINK_URI, "from": fitz.Rect(M, 798, W - M, 820), "uri": d["app"]})
+        box(page, fitz.Rect(M, 706, W - M, 724), f'<p class="foot">{esc(s["pdfFooter"])}</p>', arch)
+        page.insert_link({"kind": fitz.LINK_URI, "from": fitz.Rect(M, 704, W - M, 726), "uri": d["app"]})
+        qr_foot(page, d, qr, arch, 736)
 
     doc.set_metadata({
         "title": s["h1"], "author": "Lalabuba", "subject": s["desc"],

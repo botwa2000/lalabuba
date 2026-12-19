@@ -54,6 +54,7 @@ const imageNames = require("./lib/image-names");
 const leadPicture = require("./lib/lead-picture");
 const seoClusters = require("./lib/seo-clusters");
 const printables = require("./lib/printables");
+const printFooter = require("./lib/print-footer"); // growth plan R7: QR + line on every printout
 
 // Translations for gallery section injected into DE static pages
 const DE_GALLERY_T = {
@@ -783,7 +784,9 @@ function serveImagePrint(req, res, lang, topic, imageSlug) {
     .print-bar{display:flex;gap:12px;margin:0 0 16px;padding-bottom:16px;}
     .btn-print{padding:10px 20px;background:#7c4dff;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:1rem;}
     .btn-close{padding:10px 20px;background:#eee;color:#333;border:none;border-radius:8px;cursor:pointer;font-size:1rem;text-decoration:none;}
-    @media print{.print-bar{display:none!important;}body{padding:0;}img{width:100%;max-height:100vh;object-fit:contain;}}
+    .print-foot{display:flex;align-items:center;gap:10px;margin-top:12px;max-width:100%;color:#444;font-size:13px;line-height:1.3;}
+    .print-foot img.qr{width:20mm;height:20mm;flex:none;}
+    @media print{.print-bar{display:none!important;}body{padding:0;}img.sheet{width:100%;max-height:calc(100vh - 30mm);object-fit:contain;}.print-foot{margin-top:4mm;font-size:10pt;break-inside:avoid;}}
   </style>
 </head>
 <body>
@@ -791,7 +794,8 @@ function serveImagePrint(req, res, lang, topic, imageSlug) {
     <button class="btn-print" onclick="window.print()">🖨️ Print</button>
     <a class="btn-close" href="javascript:history.back()">← Back</a>
   </div>
-  <img src="${entry.url}" alt="${subjectTitle} coloring page"/>
+  <img class="sheet" src="${entry.url}" alt="${subjectTitle} coloring page"/>
+  <div class="print-foot"><img class="qr" src="${printFooter.qrSvgPath(lang)}" alt=""/><span>${printFooter.text(lang).replace(/&/g, "&amp;").replace(/</g, "&lt;")}</span></div>
   <script>window.addEventListener('load', () => window.print());</script>
 </body>
 </html>`;
