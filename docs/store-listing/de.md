@@ -4,11 +4,13 @@
 Lalabuba: Ausmalbilder Kinder
 
 **Kurzbeschreibung (≤ 80)**
-Ausmalbild-Generator: Wort eintippen, Bild ausmalen. Kostenlos, ohne Werbung.
+Malbuch für Kinder: Ausmalbilder & Malen nach Zahlen. Kostenlos, ohne Werbung.
 
 **Vollständige Beschreibung (≤ 4000)**
 
 Lalabuba ist ein kostenloser Ausmalbild-Generator für Kinder: Wort eintippen, und in Sekunden entsteht ein neues Ausmalbild. Malen nach Zahlen, antippen zum Füllen oder frei malen mit dem Bleistift. Keine Werbung, keine In-App-Käufe, kein Konto nötig.
+
+Ein digitales Malbuch für Kinder: Ausmalbilder von Auto, Rennwagen und Abschleppwagen bis Katze und Einhorn, einfach oder schwer. Malspiele ohne Werbung, für Kita- und Grundschulkinder.
 
 Eine Katze mit Wollknäuel, ein Abschleppwagen, eine Prinzessin, ein Drache: Was dein Kind sich ausdenkt, malt Lalabuba als klare Schwarz-Weiß-Malvorlage. Lieber gleich loslegen? Hunderte fertige Ausmalbilder warten schon – Tiere, Dinos, Prinzessinnen, Autos, Raketen und im Dezember Ausmalbilder zu Weihnachten.
 

@@ -70,6 +70,8 @@
   color: #b8860b;
   letter-spacing: .04em;
 }
+/* Always a light pill: beat `.celebration-card p`, whose dark-theme ink is unreadable on it. */
+.celebration-card .celebration-time { color: #8a5a00; }
 .celebration-time:empty { display: none; }
 .celebration-actions { display: flex; gap: 12px; margin-top: 26px; justify-content: center; flex-wrap: wrap; }
 
@@ -89,6 +91,12 @@
   animation: stickerIn .5s cubic-bezier(.34,1.56,.64,1);
 }
 .celebration-sticker[hidden] { display: none; }
+/* The box is light in both themes, so its text must not follow the dark theme's
+   light ink. Long words (de, ru, pl) wrap instead of leaving the box on 360px. */
+.celebration-sticker .sticker-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
+.celebration-sticker .sticker-title { color: #2a1a5e; }
+.celebration-sticker .sticker-desc { color: #6b5b95; }
+@media (max-width: 400px) { .celebration-sticker { padding: 12px; gap: 10px; } .celebration-sticker .sticker-emoji { font-size: 2.2rem; } }
 .sticker-emoji { font-size: 3rem; line-height: 1; flex-shrink: 0; animation: floatIcon 2s ease-in-out infinite; }
 .sticker-eyebrow { font-family: var(--ff-body); font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #d97706; }
 .sticker-title { font-family: var(--ff-brand); font-size: 1.15rem; font-weight: 700; color: var(--ink); margin-top: 2px; }
@@ -1266,6 +1274,55 @@
 .app:not(.app-hero) .config-panel .daily-pic { display: none; }
 .celebration-tomorrow { margin-top: 6px; color: var(--purple); font-weight: 700; }
 .celebration-tomorrow[hidden] { display: none; }
+
+/* ─── Web → app bar above the finish card (growth plan G5) ────────────────────
+   In flow inside the .celebration grid: the card gives up exactly the bar's
+   height (it scrolls by itself), so nothing is covered. */
+.celebration.has-app-banner { grid-template-rows: auto minmax(0, 1fr); }
+.celebration.has-app-banner .celebration-card { max-height: calc(100% - 20px); }
+.app-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: calc(100vw - 24px);
+  max-width: 440px;
+  margin-top: calc(10px + env(safe-area-inset-top, 0px));
+  padding: 6px 2px 6px 10px;
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: var(--sh-lg);
+  text-align: left;
+}
+.app-banner[hidden] { display: none; }
+.app-banner img { flex: 0 0 40px; width: 40px; height: 40px; border-radius: 10px; }
+.app-banner-text { flex: 1 1 auto; min-width: 0; font-family: var(--ff-body); overflow-wrap: break-word; }
+.app-banner-text b { display: block; color: var(--ink); font-size: .92rem; font-weight: 800; line-height: 1.2; }
+.app-banner-text small { display: block; color: var(--muted); font-size: .8rem; line-height: 1.3; }
+.app-banner-link {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 50px;
+  background: #7c4dff;
+  color: #fff;
+  font-family: var(--ff-body);
+  font-size: .92rem;
+  font-weight: 800;
+  text-decoration: none;
+  touch-action: manipulation;
+}
+.app-banner-close {
+  flex: 0 0 44px;
+  height: 44px;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 1rem;
+  cursor: pointer;
+  touch-action: manipulation;
+}
 
 /* ─── Started pictures on this device (growth plan R3) ───────────────────────
    #wip-row sits in .hero-section (home) and, as .wip-row-journal, in the Journal

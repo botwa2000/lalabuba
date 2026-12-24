@@ -30,6 +30,7 @@ import { initDrawingTool, setPaintEndCallback, setStrokeEndCallback, updateDrawC
 import { numberedCapFor, pickMeaningfulTargets, freeComplete, isCovered } from './completion-core.js';
 import { initShareHandlers, loadFromShare, challengeCid } from './share.js?v=435';
 import { initAdvent, openAdvent, refreshAdventEntry, fillCelebrationAdvent } from './advent.js';
+import { initAppBanner, fillAppBanner } from './app-banner.js';
 import { initDailyPicture, refreshDailyPicture, fillCelebrationTeaser } from './daily-pic.js';
 import { initReportPicture } from './report.js';
 import { saveWip, deleteWip, renderWipStrip } from './wip.js';
@@ -529,6 +530,7 @@ function celebrate() {
     resetPictureRating(); // fresh 😍/🙂/😕 row for this picture
     c.classList.remove("hidden");
     c.setAttribute("aria-hidden", "false");
+    fillAppBanner(firstTime); // web → app (growth plan G5)
     speak(t('narratePraise')); // read-aloud praise (no-op unless narration is on)
   };
   try { animateCompletion().then(_showCeleb, _showCeleb); } catch { _showCeleb(); }
@@ -2217,6 +2219,7 @@ try {
   applyTranslations();
   loadFromShare();
   initAdvent();
+  initAppBanner();
   initDailyPicture();
   refreshWipRow();
 } catch (e) {

@@ -4,11 +4,13 @@
 Lalabuba: Çocuk Boyama Oyunu
 
 **Kısa açıklama (≤ 80)**
-Araba, roket, unicorn, dinozor: her kelimeden boyama. Ücretsiz, reklamsız.
+Boyama kitabı: araba, robot, roket, unicorn. Kolay ve zor, ücretsiz, reklamsız.
 
 **Tam açıklama (≤ 4000)**
 
 Lalabuba çocuklar için ücretsiz bir boyama uygulaması: bir kelime yaz, saniyeler içinde yeni bir boyama sayfası hazır. Sayılarla boya, dokunarak doldur ya da kalemle serbest çiz. Reklam yok, uygulama içi satın alma yok, hesap gerekmez.
+
+Çocuklar için dijital bir boyama kitabı: yarış arabası boyama, robot boyama, araba boyama ve zor boyama sayfaları tek uygulamada. Küçükler için kolay, büyükler için zor boyama oyunları.
 
 Roket, yarış arabası, çekici, canavar kamyon, tek boynuzlu at (unicorn), T-Rex ya da ejderha: çocuğun ne hayal ederse Lalabuba onu temiz siyah-beyaz bir boyama sayfası olarak çizer. Hazır resim mi istiyorsun? Yüzlerce ücretsiz boyama sayfası seni bekliyor: hayvanlar, dinozorlar, prensesler, arabalar, roketler ve aralıkta yılbaşı boyamaları.
 

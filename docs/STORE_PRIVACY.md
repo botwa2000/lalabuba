@@ -53,6 +53,14 @@ dismiss), `review_prompt` / `review_store_open` from the finish-card rating offe
 every usage event; no new data type, so no store-form change ("Product
 interaction" / "App interactions" already declared).
 
+**Web → app banner (2026-12-24, growth plan G5, no store-form change):** `app_banner`
+(`act` = shown | click | dismiss) on phones and tablets after the first finished
+picture. "Once per session" is a flag in the tab's sessionStorage (`lb_app_banner`),
+deleted with the tab and never sent. The link is a plain link: nothing loads from a
+store before it is tapped. On a tap the store receives our origin only (no path);
+the Play link carries `utm_source=web-banner`, which the app reports back once as
+the install referrer (already declared).
+
 **Website (2026-12-04, no store-form change):** returning-visit bucket `ret`
 on the visit's `app_open` (growth plan M2), **only with analytics consent**: the
 date of the first consented visit stays in the browser (`lb_seen`, localStorage)

@@ -142,23 +142,23 @@
 
   <link rel="preload" href="/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/fredoka-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="/css/fonts.css?v=441" />
-  <link rel="stylesheet" href="/css/tokens.css?v=441" />
-  <link rel="stylesheet" href="/css/header.css?v=441" />
-  <link rel="stylesheet" href="/css/hero.css?v=441" />
-  <link rel="stylesheet" href="/css/generator.css?v=441" />
-  <link rel="stylesheet" href="/css/layout.css?v=441" />
-  <link rel="stylesheet" href="/css/workspace.css?v=441" />
-  <link rel="stylesheet" href="/css/palette.css?v=441" />
-  <link rel="stylesheet" href="/css/modals.css?v=441" />
-  <link rel="stylesheet" href="/css/footer.css?v=441" />
-  <link rel="stylesheet" href="/css/print.css?v=441" />
-  <link rel="stylesheet" href="/css/cookies.css?v=441" />
-  <link rel="stylesheet" href="/css/onboarding.css?v=441" />
-  <link rel="stylesheet" href="/css/community.css?v=441" />
-  <link rel="stylesheet" href="/css/account.css?v=441" />
-  <script src="/js/cookies.js?v=441"></script>
-  <script src="/js/t.js?v=441" defer></script>
+  <link rel="stylesheet" href="/css/fonts.css?v=442" />
+  <link rel="stylesheet" href="/css/tokens.css?v=442" />
+  <link rel="stylesheet" href="/css/header.css?v=442" />
+  <link rel="stylesheet" href="/css/hero.css?v=442" />
+  <link rel="stylesheet" href="/css/generator.css?v=442" />
+  <link rel="stylesheet" href="/css/layout.css?v=442" />
+  <link rel="stylesheet" href="/css/workspace.css?v=442" />
+  <link rel="stylesheet" href="/css/palette.css?v=442" />
+  <link rel="stylesheet" href="/css/modals.css?v=442" />
+  <link rel="stylesheet" href="/css/footer.css?v=442" />
+  <link rel="stylesheet" href="/css/print.css?v=442" />
+  <link rel="stylesheet" href="/css/cookies.css?v=442" />
+  <link rel="stylesheet" href="/css/onboarding.css?v=442" />
+  <link rel="stylesheet" href="/css/community.css?v=442" />
+  <link rel="stylesheet" href="/css/account.css?v=442" />
+  <script src="/js/cookies.js?v=442"></script>
+  <script src="/js/t.js?v=442" defer></script>
 </head>
 <body>
   <div class="app app-hero">
@@ -720,6 +720,18 @@
 
   <div id="celebration" class="celebration hidden" aria-hidden="true" role="dialog" aria-labelledby="celeb-title">
     <div class="celebration-confetti" aria-hidden="true"></div>
+    <!-- Web → app (growth plan G5): phones/tablets, once per session (js/app-banner.js).
+         Above the card, which is longer than a phone screen; the consent bar covers the bottom.
+         No rel="noreferrer": the App Store attributes the visit by our origin only. -->
+    <div id="app-banner" class="app-banner" hidden>
+      <img src="/icon-192.png" alt="" width="40" height="40" loading="lazy" />
+      <span class="app-banner-text">
+        <b data-i18n="appBannerTitle">The Lalabuba app</b>
+        <small data-i18n="appBannerText">Free, no ads</small>
+      </span>
+      <a id="app-banner-link" class="app-banner-link" href="https://apps.apple.com/app/id6761691648" target="_blank" rel="noopener" referrerpolicy="origin" data-i18n="appBannerBtn">Get it</a>
+      <button id="app-banner-close" type="button" class="app-banner-close" data-i18n-aria-label="appBannerClose" aria-label="Hide">✕</button>
+    </div>
     <div class="celebration-card">
       <div class="celebration-art">🎨</div>
       <h2 id="celeb-title" data-i18n="celebTitle">Well done!</h2>
@@ -1015,8 +1027,8 @@
 
   <!-- Safety net: if the main module throws before it can hide the splash screen,
        hide it here so the app never appears permanently frozen on native. -->
-  <script type="module" src="/js/main.js?v=441"></script>
-  <script type="module" src="/js/community.js?v=441"></script>
+  <script type="module" src="/js/main.js?v=442"></script>
+  <script type="module" src="/js/community.js?v=442"></script>
 
   <!-- Family members modal -->
   <div id="family-modal" class="family-modal hidden" aria-hidden="true" role="dialog" aria-labelledby="family-modal-title">
@@ -1125,7 +1137,7 @@
   <!-- Account modal (content rendered by account.js) -->
   <div id="account-modal" role="dialog" aria-modal="true" aria-label="Account" hidden></div>
 
-  <script type="module" src="/js/account.js?v=441"></script>
+  <script type="module" src="/js/account.js?v=442"></script>
 </body>
 </html>
 
