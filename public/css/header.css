@@ -30,7 +30,6 @@
   height: clamp(3rem, 10vw, 6rem);
   width: auto;
   flex-shrink: 0;
-  mix-blend-mode: multiply;
   animation: mascotFloat 3s ease-in-out infinite;
   pointer-events: none;
 }
@@ -503,12 +502,6 @@
   transform: scale(1.12);
   outline: none;
 }
-
-/* Fix logo mascot in dark mode: multiply makes it invisible on dark bg */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .logo-mascot { mix-blend-mode: normal; }
-}
-:root[data-theme="dark"] .logo-mascot { mix-blend-mode: normal; }
 
 /* ─── Mobile menu button (shows config panel as drawer) ─────────────────── */
 .mobile-menu-btn {

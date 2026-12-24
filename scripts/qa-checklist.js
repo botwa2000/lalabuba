@@ -316,6 +316,12 @@ for (const theme of ['light', 'dark']) {
     const v = await visitor('themes-' + theme, { w: 390, h: 844, phone: true, theme });
     const { page } = v;
     await v.open();
+    await v.step('logo has no background box', () => page.evaluate(async () => {
+      const i = document.querySelector('.logo-mascot'); await i.decode();
+      const c = Object.assign(document.createElement('canvas'), { width: i.naturalWidth, height: i.naturalHeight }); const x = c.getContext('2d'); x.drawImage(i, 0, 0);
+      const a = [[0, 0], [c.width - 1, 0], [0, c.height - 1], [c.width - 1, c.height - 1]].map(([l, t]) => x.getImageData(l, t, 1, 1).data[3]);
+      return { ok: a.every((n) => n === 0) && x.getImageData(c.width * .36, c.height * .4, 1, 1).data[3] === 255, info: `corner opacity ${a}` };
+    }));
     let drawn = false;
     for (const [name, open, close, needsPicture] of DIALOGS) {
       await v.step(`${name}: opens, text readable`, async () => {

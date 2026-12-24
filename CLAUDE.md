@@ -81,16 +81,27 @@ Viewports captured: desktop (1440×900), mobile-portrait (390×844), mobile-land
 
 If any screenshot shows a layout problem: fix it, redeploy, re-run screenshots. Do NOT skip this step or report done without reviewing all three screenshots.
 
+### 4c. Scripted checklist (REQUIRED after EVERY web deploy)
+
+```powershell
+$env:NODE_PATH = "C:\Users\Alexa\lalabuba\scripts\node_modules"
+node scripts/qa-checklist.js https://lalabuba.com --shots=<temp dir>
+```
+Runs §5 with real clicks against the live site in under a minute, in both themes, and makes one real AI picture.
+It must end with `all passed`; any `FAIL` → §7. Read the screenshots, then delete them.
+It does not cover Turnstile, iOS Safari or real devices: say so in the report. When behaviour changes on
+purpose, update the script and the list below in the same commit.
+
 ### 5. Functional QA checklist — check EVERY item on web before reporting done
 
 **Hero state (landing page):**
 - [ ] 4 suggestion cards visible, 1 row desktop / 2×2 mobile
 - [ ] Shuffle button (🎲) deals in a new set of 4 cards with animation
 - [ ] Daily word pill shows (if available) and fills input on click
-- [ ] Typing in search bar enables Draw! button
+- [ ] Draw! is never disabled: with an empty search bar it asks for a word and draws nothing; with a word it draws
 - [ ] Surprise me (💡) fills a random subject
-- [ ] Difficulty pills (Easy/Medium/Hard/Extreme) select correctly
-- [ ] Settings chips (⭐⭐, 🎨12, 🖍️, 🔢) cycle their values
+- [ ] Difficulty cards (Easy/Medium/Hard/Extreme) select correctly; Extreme is locked until Easy, Medium and Hard are finished
+- [ ] Settings chips (🖍️ palette, 🔢 Numbers/Sketch/Classic, 🔊 sound, 🗣️ read aloud) cycle their values
 - [ ] Help panel (❓) opens and closes
 - [ ] Gallery (🖼️) opens gallery modal
 - [ ] Theme toggle (🌙/☀️) switches dark/light
@@ -98,7 +109,8 @@ If any screenshot shows a layout problem: fix it, redeploy, re-run screenshots. 
 - [ ] Canvas area below shows empty placeholder (🖌️ hint)
 
 **After clicking Draw! (coloring state):**
-- [ ] Hero heading, sub-heading, and cards are HIDDEN — form is immediately visible without scrolling
+- [ ] Hero heading, sub-heading, and cards are HIDDEN; on desktop the form folds away behind ▶ so the picture gets the width, and ▶ (on screen without scrolling) brings the form back
+- [ ] The picture is visible in dark AND light mode (check the screen, not the canvas data)
 - [ ] Loading overlay appears with bouncing dots
 - [ ] Image renders in canvas
 - [ ] Coloring hint banner shows

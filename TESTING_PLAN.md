@@ -109,8 +109,7 @@ For quadrant definitions see `docs/screen-quadrants.md`.
 - [ ] Language auto-detected from browser
 
 #### 4.1.2 Search & suggestion
-- [ ] Typing in search bar enables Draw! button
-- [ ] Clearing search disables Draw!
+- [ ] Draw! is never disabled: an empty search bar asks for a word and draws nothing
 - [ ] 4 suggestion cards visible, thumbnails load
 - [ ] 🎲 Shuffle deals 4 new cards with animation
 - [ ] Clicking a card fills search input + enables Draw!
