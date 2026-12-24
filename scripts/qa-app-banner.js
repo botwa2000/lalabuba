@@ -47,6 +47,8 @@ async function run(browser, c) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await ctx.route('**/api/t', (r) => { for (const e of JSON.parse(r.request().postData() || '{}').events || []) if (e.e === 'app_banner') acts.push(e.p.act); r.fulfill({ status: 204, body: '' }); });
+  // Finishing syncs progress: answered here, so test finishes never reach the server.
+  await ctx.route('**/api/community/progress', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
   // The store itself is never contacted; keep what the browser would send.
   const visits = [];
   await ctx.route(/apps\.apple\.com|play\.google\.com/, (r) => { visits.push({ url: r.request().url(), ref: r.request().headers().referer || '' }); r.fulfill({ status: 200, contentType: 'text/html', body: 'store' }); });
@@ -60,8 +62,12 @@ async function run(browser, c) {
     });
   }
   const open = async (i) => { await page.goto(`${TARGET}/?s=1&img=${encodeURIComponent(gallery.easy[i].url)}&q=cat&d=easy&lang=${c.lang}`, { waitUntil: 'domcontentloaded' }); await finish(page); };
+  // The toast keeps its text after fading out; the flag says it was offered.
+  const signIn = () => page.evaluate(() => ({ flag: localStorage.getItem('lalabuba-sync-suggested'), text: document.getElementById('community-toast').textContent }));
   try {
     await open(0);
+    const s1 = await signIn();
+    check('first finish: no sign-in prompt', !s1.flag && !s1.text.includes('🔄'), JSON.stringify(s1));
     const row = page.locator('#app-banner');
     if (!c.store) check('no bar on desktop', !(await row.isVisible()));
     else {
@@ -91,9 +97,12 @@ async function run(browser, c) {
       await page.waitForTimeout(2400);
       const want = c.name.startsWith('landscape') ? 'shown,dismiss' : 'shown,click';
       check('events', acts.join() === want, acts.join());
-      await open(1); // new page load, same browser session
-      check('second picture this session: no bar', !(await row.isVisible()));
     }
+    await open(1); // new page load, same browser session
+    if (c.store) check('second picture this session: no bar', !(await row.isVisible()));
+    const s2 = await signIn();
+    check('second finish: sign-in prompt', s2.flag === '1' && s2.text.includes('🔄'), JSON.stringify(s2));
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `ab-${c.name}-2nd.png`) });
     check('no page errors', !errors.length, errors.join(' | '));
   } catch (e) { check('run', false, e.message.split('\n')[0]); }
   console.log(`── ${c.name} (${c.w}×${c.h})\n${out.join('\n')}`);

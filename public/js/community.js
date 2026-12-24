@@ -1052,7 +1052,9 @@ export async function syncProgressToServer(progress) {
       if (!previewCanvas?.hidden) showPostCompletionPrompt();
     }, 1800);
 
-    if (!localStorage.getItem('lalabuba-access-token') && (p.totalCompleted === 1)) {
+    // From the 2nd finished picture on, once per device: the first finish belongs to
+    // the web → app bar alone (growth plan G5). ">= 2", so a failed sync only delays it.
+    if (!localStorage.getItem('lalabuba-access-token') && p.totalCompleted >= 2) {
       _suggestSignIn();
     }
   } catch {
