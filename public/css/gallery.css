@@ -93,8 +93,9 @@
 }
 .gallery-card img {
   width: 100%;
+  height: auto; /* the height="280" attribute would win over aspect-ratio and crop the sides */
   aspect-ratio: 1;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
   background: #f5f2ff;
 }

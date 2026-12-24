@@ -705,7 +705,7 @@ ${hreflangLines.join('\n')}
   <link rel="icon" href="/favicon.png" type="image/png"/>
   <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
   <link rel="stylesheet" href="/css/legal.css?v=306"/>
-  <link rel="stylesheet" href="/css/gallery.css?v=302"/>
+  <link rel="stylesheet" href="/css/gallery.css?v=441"/>
   <link rel="stylesheet" href="/css/image-page.css?v=302"/>
   <script type="module" src="/js/lp-nav.js"></script>
   <script type="application/ld+json">${jsonLd}</script>
@@ -852,7 +852,7 @@ const HEAD_COMMON = `  <meta name="theme-color" content="#7c4dff"/>
   <link rel="icon" href="/favicon.png" type="image/png"/>
   <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
   <link rel="stylesheet" href="/css/legal.css?v=306"/>
-  <link rel="stylesheet" href="/css/gallery.css"/>
+  <link rel="stylesheet" href="/css/gallery.css?v=441"/>
   <script type="module" src="/js/lp-nav.js"></script>`;
 
 // Build full hreflang block for coloring hub pages across all languages
@@ -1197,7 +1197,7 @@ function serveTodayPage(res) {
   <link rel="icon" href="/favicon.png" type="image/png"/>
   <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
   <link rel="stylesheet" href="/css/legal.css?v=306"/>
-  <link rel="stylesheet" href="/css/gallery.css"/>
+  <link rel="stylesheet" href="/css/gallery.css?v=441"/>
   <script type="module" src="/js/lp-nav.js"></script>
   <script type="application/ld+json">{
     "@context":"https://schema.org","@type":"WebPage",
@@ -1295,7 +1295,7 @@ function serveDailyPage(res, date, word) {
   <link rel="icon" href="/favicon.png" type="image/png"/>
   <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
   <link rel="stylesheet" href="/css/legal.css?v=306"/>
-  <link rel="stylesheet" href="/css/gallery.css"/>
+  <link rel="stylesheet" href="/css/gallery.css?v=441"/>
   <script type="module" src="/js/lp-nav.js"></script>
   <script type="application/ld+json">{
     "@context":"https://schema.org","@type":"WebPage",
@@ -1404,7 +1404,7 @@ ${hreflangs}
   <link rel="icon" href="/favicon.png" type="image/png"/>
   <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
   <link rel="stylesheet" href="/css/legal.css?v=306"/>
-  <link rel="stylesheet" href="/css/gallery.css"/>
+  <link rel="stylesheet" href="/css/gallery.css?v=441"/>
   <script type="module" src="/js/lp-nav.js"></script>
 </head>
 <body>
@@ -1476,7 +1476,7 @@ function serveGermanDailyPage(res, date, deWord) {
   <link rel="icon" href="/favicon.png" type="image/png"/>
   <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
   <link rel="stylesheet" href="/css/legal.css?v=306"/>
-  <link rel="stylesheet" href="/css/gallery.css"/>
+  <link rel="stylesheet" href="/css/gallery.css?v=441"/>
   <script type="module" src="/js/lp-nav.js"></script>
   <script type="application/ld+json">{
     "@context":"https://schema.org","@type":"WebPage",

@@ -153,6 +153,11 @@ t("printable pack: 12 languages, own URLs, files, labels, banner, sitemap, event
   const page = '<div class="legal-content"><section class="lp-section">pics</section>\n  <section class="lp-section lp-topic-nav">nav</section>\n</div>\n<footer></footer>';
   const out = packs.withPackBanner(page, "tr");
   assert(out.indexOf("lp-pack-card") > out.indexOf("pics") && out.indexOf("lp-pack-card") < out.indexOf("lp-topic-nav"), "banner before the topic nav");
+  // The real markup of a topic/picture page, not a copy: a second class on the nav once
+  // sent the banner into the picture grid (2026-12-06 → 12-24).
+  const realNav = require("../lib/topic-nav").topicNavSection("tr", "car");
+  const real = packs.withTopicPack(`<main><div class="gallery-grid"><div class="gallery-card">x</div></div>${realNav}</main><footer></footer>`, "tr", "car");
+  assert(/<\/div><\/div><section class="lp-section lp-pack"/.test(real), "banner after the grid, before the real topic nav");
   assert.strictEqual(packs.withPackBanner(out, "tr"), out, "banner only once");
   assert(out.includes(`href="${packs.pagePath("tr")}"`));
   const locs = require("../lib/sitemap")._build();
