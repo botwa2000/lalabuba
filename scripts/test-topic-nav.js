@@ -98,3 +98,23 @@ assert.strictEqual(ld.itemListElement.length, gallery.TOPICS.length);
 assert.strictEqual(ld.itemListElement[0].url, "https://lalabuba.com/de/ausmalbilder/weihnachten/");
 
 console.log("topic-nav: all checks passed");
+
+// Every topic and picture URL must match one of server.js's own route patterns. The
+// 23 April slugs ("kinderfest-23-april") 404ed in English and German only, because those
+// routes accepted letters but no digits (2026-12-24).
+{
+  const src = require("fs").readFileSync(require("path").join(__dirname, "../server.js"), "utf8");
+  for (const [lang, root] of [["en", "\\/en\\/coloring-pages"], ["de", "\\/de\\/ausmalbilder"]]) {
+    const res = [...src.matchAll(/p\.match\((\/\^.*?\$\/)\)/g)].map((m) => m[1]).filter((r) => r.startsWith("/^" + root + "\\/([a-z"))
+      .map((r) => new RegExp(r.slice(1, -1)));
+    assert.strictEqual(res.length, 3, `${lang}: topic, picture and print route found`);
+    for (const id of gallery.TOPICS) {
+      const u = nav.topicPageUrl(lang, id);
+      if (!u) continue;
+      for (const x of [u, `${u}cozy-easy/`, `${u}cozy-easy/print`]) {
+        assert.ok(res.some((r) => { const m = r.exec(x); return m && m[1] === u.split("/").filter(Boolean).pop(); }), `no route for ${x}`);
+      }
+    }
+  }
+  console.log("ok  every English and German topic URL has a route");
+}

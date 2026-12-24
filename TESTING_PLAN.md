@@ -420,6 +420,15 @@ These have broken in the past — test explicitly after any related change:
 
 ---
 
+### 8.x Search pages and pictures (2026-12-24)
+- 🔴 `node scripts/test-topic-nav.js`: every English and German topic, picture and print URL matches a route in `server.js` (slugs may contain digits, e.g. `kinderfest-23-april`).
+- 🔴 `node scripts/test-lead-picture.js`: one target page per competing search term (`lib/seo-clusters.js`); the target's title carries the term, no other page's title does; an old picture name (`/img/p/…`) redirects (301) to the current one.
+- New season topics (winter, ramadan, childrensday): topic pages answer 200 in all 12 languages and show ≥ 9 pictures; hub shows the running seasons first.
+- Picture pages: no stars in `<title>`, description or alt; `<img>` width/height = the file's real size; every library `<img>` on hub, topic and picture pages uses `/img/p/…`, never `/img/g/…`.
+- `/sitemaps/images-<lang>.xml` lists topic pages (up to 10 pictures) and picture pages.
+- `node scripts/test-image-opt.js`; after a deploy with many new pictures run `node scripts/optimize-library-images.js` in the app container. Print, save and canvas must still load the original `/img/g/…` file.
+- "Print" on a topic or picture page sends one `print` event; `/admin/stats` scorecard shows Weekly Active Colourers (target 120) and "Coloured, printed or PDF".
+
 ## 9. Test Execution Log
 
 > Append a row each deploy. Format: `| date | version | scope | pass/fail | notes |`

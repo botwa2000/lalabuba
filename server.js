@@ -233,7 +233,8 @@ function readyToColorSection(lang, topics, t) {
     const first = landing.firstPicture(gallery.getAllForTopic(tp.id));
     if (!first) return "";
     return galleryCardHtml({ ...first.entry, difficulty: first.difficulty }, null,
-      { colorThis: L.colorThis, altSuffix: t?.altSuffix }, { pageHref: tp.url, label: tp.name });
+      { colorThis: L.colorThis, altSuffix: t?.altSuffix },
+      { pageHref: tp.url, label: tp.name, src: imageNames.pictureUrl(lang, tp.id, first.entry) });
   }).join("");
   if (!cards) return "";
   return `<section class="lp-section gallery-section" id="${landing.READY_ID}">
@@ -542,6 +543,9 @@ function serveDeTopicPageBySlug(res, deSlug) {
   return serveHtml(res, enhanced);
 }
 
+// "Zor 🌟🌟🌟" → "Zor": stars are decoration, not something for titles and alt texts.
+const noStars = (s) => String(s || "").replace(/[\u{1F31F}\u2B50\uFE0F]/gu, "").trim();
+
 // Serve individual coloring-page image (URL-4): /en/coloring-pages/:topic/:slug/ and i18n equivalents
 function serveIndividualImagePage(res, lang, topic, imageSlug) {
   const topicImages = gallery.getAllForTopic(topic);
@@ -578,8 +582,8 @@ function serveIndividualImagePage(res, lang, topic, imageSlug) {
     topicName      = t.topicNames?.[topic] || (meta?.name || topic);
     const diffMap  = t.diffLabels || { easy: "Easy", medium: "Medium", hard: "Hard" };
     diffLabel      = diffMap[difficulty] || difficulty;
-    title          = t.imagePageTitle(subjectTitle, diffLabel);
-    desc           = t.imagePageDesc(subject, diffLabel);
+    title          = t.imagePageTitle(subjectTitle, noStars(diffLabel));
+    desc           = t.imagePageDesc(subject, noStars(diffLabel));
     colorLabel     = t.imageColorBtn;
     printLabel     = t.imagePrintBtn;
     dlLabel        = t.imageDownBtn;
@@ -621,11 +625,21 @@ function serveIndividualImagePage(res, lang, topic, imageSlug) {
   }
 
   const basePath  = topicPath;
-  const canonical = `https://lalabuba.com${basePath}${imageSlug}/`;
-  // Competing pages: link to the page that should rank for the term, with the exact term (lib/seo-clusters.js).
-  const clusterLinks = seoClusters.linksFor(`${basePath}${imageSlug}/`);
-  const clusterLinksHtml = clusterLinks.length ? `
-    <p class="lp-image-desc lp-cluster-links">${clusterLinks.map(l => `<a href="${l.href}">${landing.esc(l.term.charAt(0).toUpperCase() + l.term.slice(1))}</a> →`).join(" · ")}</p>` : "";
+  const pagePath  = `${basePath}${imageSlug}/`;
+  const canonical = `https://lalabuba.com${pagePath}`;
+  // Competing pages (lib/seo-clusters.js): link to the page that should rank for the term,
+  // with the exact term, and leave that term out of this page's own title and heading.
+  const clusterLinks = seoClusters.linksFor(pagePath);
+  const clusterLinksHtml = seoClusters.linksHtml(clusterLinks, lang);
+  const ownTerm = seoClusters.ownTerm(pagePath);
+  if (clusterLinks.length && !ownTerm) title = seoClusters.plainTitle(lang, subjectTitle, noStars(diffLabel)) || title;
+  // Heading = what the picture is AND that it is a coloring page, the way people search it.
+  const capSubject = subject.charAt(0).toUpperCase() + subject.slice(1);
+  const heading = ownTerm ? `${ownTerm}: ${capSubject}`
+    : clusterLinks.length ? subjectTitle
+    : `${titleOverrides.ONE[lang] ? titleOverrides.ONE[lang](capSubject) : capSubject}${entry.variant ? ` · ${entry.variant}` : ""}`;
+  const imgAlt = `${ownTerm ? `${ownTerm}: ${capSubject}` : `${subjectTitle} ${isDE ? "Ausmalbild" : (i18nCfg?.t.altSuffix || "coloring page")}`} — ${noStars(diffLabel)}`;
+  const imgSize = imageNames.pictureSize(entry.url) || { w: 1024, h: 1024 };
   const colorHref = `/?s=1&img=${encodeURIComponent(entry.url)}&q=${encodeURIComponent(subject)}&d=${difficulty}`;
   const printHref = `${basePath}${imageSlug}/print`;
   const dlHref    = `${basePath}${imageSlug}/print?download=1`;
@@ -666,7 +680,7 @@ function serveIndividualImagePage(res, lang, topic, imageSlug) {
   const relatedHtml = related.length ? `
   <section class="lp-section gallery-section">
     <h2 class="section-heading">${moreLabel}</h2>
-    <div class="gallery-grid">${related.map(e => galleryCardHtml(e, meta, cardT, { basePath })).join("")}</div>
+    <div class="gallery-grid">${related.map(e => galleryCardHtml(e, meta, cardT, { basePath, src: imageNames.pictureUrl(lang, topic, e) })).join("")}</div>
   </section>` : "";
 
   const html = `<!doctype html>
@@ -705,16 +719,16 @@ ${buildNav({ lang, breadcrumbs: [
 <main class="lp-main lp-image-page">
   <div class="lp-image-hero">
     <a href="${colorHref}" class="lp-coloring-img-link" title="${colorLabel}" rel="nofollow">
-      <img src="${seoImg}" alt="${subjectTitle} ${isDE ? "Ausmalbild" : (i18nCfg?.t.altSuffix || "coloring page")} — ${diffLabel}" class="lp-coloring-img" width="800" height="800" loading="eager"/>
+      <img src="${seoImg}" alt="${landing.esc(imgAlt)}" class="lp-coloring-img" width="${imgSize.w}" height="${imgSize.h}" loading="eager" fetchpriority="high"/>
     </a>
     <div class="lp-image-actions">
       <a href="${colorHref}" class="lp-btn lp-btn-primary" rel="nofollow">✏️ ${colorLabel}</a>
-      <a href="${printHref}" class="lp-btn lp-btn-secondary" target="_blank" rel="nofollow noopener">🖨️ ${printLabel}</a>
+      <a href="${printHref}" class="lp-btn lp-btn-secondary" target="_blank" rel="nofollow noopener" data-track="print">🖨️ ${printLabel}</a>
       <a href="${dlHref}" class="lp-btn lp-btn-outline" rel="nofollow" download="lalabuba-${imageSlug}.png">💾 ${dlLabel}</a>
     </div>
   </div>
   <div class="lp-image-info lp-section">
-    <h1 class="lp-image-title">${subjectTitle}</h1>
+    <h1 class="lp-image-title">${landing.esc(heading)}</h1>
     <div class="lp-image-meta">
       <span class="lp-diff-badge lp-diff-${difficulty}">${diffLabel}</span>
       <a href="${topicPath}" class="lp-topic-link">${topicName}</a>
@@ -990,6 +1004,7 @@ ${buildNav({ lang, breadcrumbs: [{ href: `/${root}/`, label: t.hubH1 ? t.hubH1.s
 </div>
 <div class="legal-content lp-wide">
   ${galSection}
+  ${seoClusters.linksHtml(seoClusters.linksFromTopic(pagePath), lang)}
   ${topicNavSection(lang, enTopic)}
   <section class="lp-section" style="text-align:center">
     <a href="/?s=1&q=${q}&d=easy" class="lp-cta">${t.generateCta(topicName)}</a>
@@ -1094,6 +1109,7 @@ ${buildNav({ lang, breadcrumbs: [{ href: hubPath, label: hubLabel }, { label: s.
     <ul class="lp-pack-tips">
       ${s.tips.map(x => `<li>${esc(x)}</li>`).join("\n      ")}
     </ul>
+    ${seoClusters.linksHtml(seoClusters.linksFor(pagePath), lang)}
   </section>
   ${related.length ? `<section class="lp-section">
     <h2 class="section-heading">${relatedHeading}</h2>
@@ -1749,8 +1765,16 @@ const server = http.createServer(async (req, res) => {
     const e = imageNames.resolve(seoImgMatch[1], seoImgMatch[2]);
     const file = e && /^\/img\/g\/([A-Za-z0-9_.-]+)$/.exec(e.url);
     if (!file) return sendJson(res, 404, { error: "Image not found" });
+    // One address per picture: a second name for the same picture (it became the topic's
+    // lead picture) moves to the current one, so Google Images counts it once. Cached for
+    // a day only, because the lead picture can change.
+    const current = imageNames.currentUrl(seoImgMatch[1], e, p);
+    if (current && current !== p) {
+      res.writeHead(301, { Location: current, "Cache-Control": "public, max-age=86400" });
+      return res.end();
+    }
     try {
-      const buf = fs.readFileSync(path.join(__dirname, "data", "images", "g", file[1]));
+      const buf = fs.readFileSync(require("./lib/image-opt").servePath(file[1]));
       res.writeHead(200, { "Content-Type": /\.jpe?g$/i.test(file[1]) ? "image/jpeg" : "image/png", "Cache-Control": "public, max-age=604800" });
       return res.end(buf);
     } catch {
@@ -2160,13 +2184,13 @@ const server = http.createServer(async (req, res) => {
     const enDailyMatch = p.match(/^\/en\/coloring-pages\/daily\/(\d{4}-\d{2}-\d{2})-([a-z]+)\/?$/);
     if (enDailyMatch) return serveDailyPage(res, enDailyMatch[1], enDailyMatch[2]);
     // English topic slugs: the topic id, or the seasonal slug (christmas-tree → christmastree).
-    const enPrintMatch = p.match(/^\/en\/coloring-pages\/([a-z-]+)\/([a-z0-9-]+)\/print\/?$/);
+    const enPrintMatch = p.match(/^\/en\/coloring-pages\/([a-z0-9-]+)\/([a-z0-9-]+)\/print\/?$/);
     const enPrintTopic = enPrintMatch && topicFromSlug("en", enPrintMatch[1]);
     if (enPrintTopic) return serveImagePrint(req, res, "en", enPrintTopic, enPrintMatch[2]);
-    const enImageMatch = p.match(/^\/en\/coloring-pages\/([a-z-]+)\/([a-z0-9-]+)\/?$/);
+    const enImageMatch = p.match(/^\/en\/coloring-pages\/([a-z0-9-]+)\/([a-z0-9-]+)\/?$/);
     const enImageTopic = enImageMatch && topicFromSlug("en", enImageMatch[1]);
     if (enImageTopic) return serveIndividualImagePage(res, "en", enImageTopic, enImageMatch[2]);
-    const enTopicMatch2 = p.match(/^\/en\/coloring-pages\/([a-z-]+)\/?$/);
+    const enTopicMatch2 = p.match(/^\/en\/coloring-pages\/([a-z0-9-]+)\/?$/);
     const enTopicId = enTopicMatch2 && topicFromSlug("en", enTopicMatch2[1]);
     if (enTopicId) return serveTopicPageWithGallery(res, enTopicId);
 
@@ -2196,18 +2220,20 @@ const server = http.createServer(async (req, res) => {
     }
     const deLangDailyMatch = p.match(/^\/de\/ausmalbilder\/taeglich\/(\d{4}-\d{2}-\d{2})-([a-z]+)\/?$/);
     if (deLangDailyMatch) return serveGermanDailyPage(res, deLangDailyMatch[1], deLangDailyMatch[2]);
-    const dePrintMatch = p.match(/^\/de\/ausmalbilder\/([a-z]+)\/([a-z0-9-]+)\/print\/?$/);
+    const dePrintMatch = p.match(/^\/de\/ausmalbilder\/([a-z0-9-]+)\/([a-z0-9-]+)\/print\/?$/);
     if (dePrintMatch) {
       const et = DE_TOPIC_MAP[dePrintMatch[1]];
       if (et) return serveImagePrint(req, res, "de", et, dePrintMatch[2]);
     }
-    const deLangImageMatch = p.match(/^\/de\/ausmalbilder\/([a-z]+)\/([a-z0-9-]+)\/?$/);
+    const deLangImageMatch = p.match(/^\/de\/ausmalbilder\/([a-z0-9-]+)\/([a-z0-9-]+)\/?$/);
     if (deLangImageMatch) {
       const et = DE_TOPIC_MAP[deLangImageMatch[1]];
       if (et) return serveIndividualImagePage(res, "de", et, deLangImageMatch[2]);
     }
-    const deLangTopicMatch = p.match(/^\/de\/ausmalbilder\/([a-z]+)\/?$/);
-    if (deLangTopicMatch) return serveDeTopicPageBySlug(res, deLangTopicMatch[1]);
+    // Slugs with digits or hyphens (kinderfest-23-april) only when they are a topic;
+    // other hyphenated paths (PDF packs) belong to later routes.
+    const deLangTopicMatch = p.match(/^\/de\/ausmalbilder\/([a-z0-9-]+)\/?$/);
+    if (deLangTopicMatch && (DE_TOPIC_MAP[deLangTopicMatch[1]] || /^[a-z]+$/.test(deLangTopicMatch[1]))) return serveDeTopicPageBySlug(res, deLangTopicMatch[1]);
 
     // ── URL-2: 301 redirects — old bare paths → language-prefixed canonicals ──
     if (p === "/coloring-pages" || p === "/coloring-pages/") {

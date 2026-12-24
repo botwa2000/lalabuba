@@ -84,6 +84,10 @@ other app usage event. Never `lp`, never the subject. Same data type as the
 existing "Usage events" row above (Play: App activity → App interactions; Apple:
 Usage Data → Product Interaction), so no store-form answer changes.
 
+**2026-12-24 (website only, no store-form change):** the existing `print` event is now also
+sent when someone presses "Print" on a coloring page (it was sent only from the canvas).
+Same event, same fields, no new data; nothing changes in the apps.
+
 **2026-11-23 (website only, no store-form change):** `pack_download` — the printable
 Christmas PDF was downloaded on a pack page. No props; the event's page path says
 which language. Same 13-month retention, never linked to identity.
