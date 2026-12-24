@@ -75,7 +75,7 @@
   transition: background 0.15s, border-color 0.15s;
   box-shadow: 0 2px 8px rgba(0,0,0,0.09);
 }
-.panel-toggle-btn:hover { background: var(--purple); color: #fff; border-color: var(--purple); }
+.panel-toggle-btn:hover { background: var(--purple-fill, #7c4dff); color: #fff; border-color: var(--purple); }
 
 /* Inside panel: hero section tweaks */
 .config-panel .hero-section {
@@ -155,7 +155,7 @@
 }
 .mode-btn:first-child { border-right: 1.5px solid var(--border); }
 .mode-btn.active {
-  background: var(--purple);
+  background: var(--purple-fill, #7c4dff);
   color: #fff;
 }
 .mode-btn:disabled { opacity: .4; cursor: not-allowed; }

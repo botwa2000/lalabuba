@@ -106,9 +106,11 @@
   margin-top: 16px;
   font-family: var(--ff-brand) !important;
   font-weight: 700;
-  color: var(--green) !important;
+  color: #15803d !important;
   font-size: 1.05rem !important;
 }
+:root[data-theme="dark"] .celebration-journal { color: var(--green) !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .celebration-journal { color: var(--green) !important; } }
 .celebration-stats {
   margin-top: 4px;
   font-size: .95rem !important;
@@ -488,7 +490,7 @@
   gap: 12px;
   padding: 14px;
   border-radius: 18px;
-  background: linear-gradient(135deg, var(--bg), #eef3ff);
+  background: linear-gradient(135deg, var(--bg), var(--card));
   border: 1.5px solid var(--border);
 }
 .daily-mission-card[hidden] { display: none; }
@@ -509,7 +511,7 @@
   font-family: var(--ff-brand);
   font-weight: 700;
   font-size: .8rem;
-  color: #1f4d3a;
+  color: var(--muted);
 }
 .dm-text {
   font-family: var(--ff-body);
@@ -518,11 +520,12 @@
   color: var(--ink);
 }
 .daily-mission-card.done .dm-text { color: #103024; }
+.daily-mission-card.done .dm-title, .daily-mission-card.done .dm-progress { color: #1f4d3a; }
 .dm-progress {
   margin-top: 3px;
   font-weight: 800;
   font-size: .78rem;
-  color: #1f4d3a;
+  color: var(--muted);
 }
 .dm-badge {
   flex: 0 0 auto;
@@ -597,7 +600,7 @@
   color: var(--purple);
   border: 1.5px solid var(--purple);
 }
-.cp-use.in-use { background: var(--purple); color: #fff; }
+.cp-use.in-use { background: var(--purple-fill, #7c4dff); color: #fff; }
 .cp-locked {
   font-family: var(--ff-body);
   font-weight: 800;
@@ -695,7 +698,7 @@
   padding: 11px;
   border: none;
   border-radius: 14px;
-  background: var(--purple);
+  background: var(--purple-fill, #7c4dff);
   color: #fff;
   font-family: var(--ff-body);
   font-weight: 800;
@@ -821,7 +824,7 @@
   padding: 9px 18px;
   border-radius: 999px;
   border: 1.5px solid var(--purple);
-  background: var(--purple);
+  background: var(--purple-fill, #7c4dff);
   color: #fff;
   font-family: var(--ff-body);
   font-weight: 800;
@@ -1067,7 +1070,7 @@
   min-height: 44px;
   border-radius: 50px;
   border: none;
-  background: var(--purple);
+  background: var(--purple-fill, #7c4dff);
   color: #fff;
   cursor: pointer;
 }
@@ -1265,7 +1268,7 @@
 .daily-pic-text { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; }
 .daily-pic-text small { color: var(--muted); font-size: .75rem; font-weight: 600; }
 .daily-pic-text b { font-size: .95rem; font-weight: 800; overflow-wrap: break-word; hyphens: auto; }
-.daily-pic-go { flex: 0 0 auto; padding: 6px 12px; border-radius: 50px; background: var(--purple); color: #fff; font-size: .85rem; font-weight: 800; }
+.daily-pic-go { flex: 0 0 auto; padding: 6px 12px; border-radius: 50px; background: var(--purple-fill, #7c4dff); color: #fff; font-size: .85rem; font-weight: 800; }
 .daily-pic-tomorrow { margin: 6px 0 0; color: var(--muted); font-size: .82rem; font-weight: 600; text-align: center; overflow-wrap: break-word; hyphens: auto; }
 .daily-pic-tomorrow:empty { display: none; }
 /* Colouring state: the card is a home-screen invitation; in the panel it would
@@ -1352,7 +1355,7 @@
 }
 .wip-card:hover { transform: translateY(-1px); border-color: var(--purple); }
 .wip-thumb { width: 88px; height: 88px; object-fit: contain; background: #fff; border-radius: 10px; }
-.wip-pct { position: absolute; top: 4px; right: 4px; padding: 1px 6px; border-radius: 50px; background: var(--purple); color: #fff; font-size: .7rem; font-weight: 800; }
+.wip-pct { position: absolute; top: 4px; right: 4px; padding: 1px 6px; border-radius: 50px; background: var(--purple-fill, #7c4dff); color: #fff; font-size: .7rem; font-weight: 800; }
 .wip-label { margin-top: 4px; font-size: .75rem; font-weight: 700; line-height: 1.2; text-align: center; overflow-wrap: break-word; hyphens: auto; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .app:not(.app-hero) .config-panel .wip-row { display: none; }
 .wip-row-journal { max-width: none; margin: 0 0 14px; }

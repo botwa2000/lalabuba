@@ -422,6 +422,7 @@ These have broken in the past — test explicitly after any related change:
 
 ### Web → app banner (growth plan G5, 2026-12-24)
 - [ ] 🔴 `node scripts/qa-app-banner.js https://lalabuba.com`: phone/tablet, first finished picture → slim bar above the finish card, card not covered, right store, store sees only our origin; ✕ hides it; no bar on the next picture this session; no bar on desktop. Sign-in prompt ("🔄 Sign in to keep your progress") never at the first finish, at the 2nd (once per device, signed out).
+- [ ] 🔴 `node scripts/qa-checklist.js https://lalabuba.com [--shots=<dir>] [--only=hero,themes]`: the CLAUDE.md §5 checklist with real clicks, ~1 min (one real AI picture). Includes both themes: **the picture is visible on screen** (dark mode hid it until v444), every dialog's text ≥ 3:1, share prompt never over the finish card.
 - [ ] `/admin/stats` → 🔁 Return → levers: "Web → app banner" shown / click / dismiss; Play installs from it appear as origin "Web → app banner".
 - [ ] Finish card, dark mode, 360 px, German: sticker title readable, text inside its box.
 - [ ] Kill rule: web first-colour or finish rate drops > 10 % → remove the bar.

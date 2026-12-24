@@ -23,6 +23,15 @@
   --purple: #7c4dff;
   --pink:   #f06292;
   --coral:  #ff6b6b;
+  /* Behind white text, in both themes: dark's --purple is too light for it (2.7:1). */
+  --purple-fill: #7c4dff;
+  /* Names account.css / header.css / modals.css use. They were never defined, so the
+     light fallbacks also applied in the dark theme ("Save progress" was invisible). */
+  --text-primary:   var(--ink);
+  --text-secondary: var(--muted);
+  --text-muted:     var(--muted);
+  --bg-secondary:   var(--bg);
+  --bg-accent:      var(--bg);
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -86,8 +95,7 @@ body {
     --sh-md:   0 8px 28px rgba(0,0,0,0.45);
     --sh-lg:   0 20px 60px rgba(0,0,0,0.55);
   }
-  :root:not([data-theme="light"]) #preview-canvas,
-  :root:not([data-theme="light"]) #draw-canvas { background: #fff; }
+  :root:not([data-theme="light"]) #preview-canvas { background: #fff; } /* never #draw-canvas, see below */
   :root:not([data-theme="light"]) .preview-stage { background: #2a2040; }
 }
 
@@ -104,8 +112,9 @@ body {
   --sh-md:   0 8px 28px rgba(0,0,0,0.45);
   --sh-lg:   0 20px 60px rgba(0,0,0,0.55);
 }
-:root[data-theme="dark"] #preview-canvas,
-:root[data-theme="dark"] #draw-canvas { background: #fff; }
+/* Never give #draw-canvas a background: the pencil layer lies ON the picture, and a
+   white one hid the whole picture in dark mode (found and fixed 2026-12-24). */
+:root[data-theme="dark"] #preview-canvas { background: #fff; }
 :root[data-theme="dark"] .preview-stage { background: #2a2040; }
 
 /* ── Global keyboard-focus visibility (a11y) ──────────────────────────────

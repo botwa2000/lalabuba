@@ -559,7 +559,7 @@
 .consent-btn--cancel { background: none; color: var(--muted); }
 .consent-btn--cancel:hover { border-color: var(--ink); color: var(--ink); }
 .consent-btn--confirm {
-  background: var(--purple);
+  background: var(--purple-fill, #7c4dff);
   color: #fff;
   border-color: transparent;
 }
@@ -827,7 +827,7 @@
   text-align: center;
 }
 .family-btn:active { opacity: .8; }
-.family-btn--primary  { background: var(--purple); color: #fff; }
+.family-btn--primary  { background: var(--purple-fill, #7c4dff); color: #fff; }
 .family-btn--secondary {
   background: var(--card);
   border: 2px solid var(--border);

@@ -834,26 +834,24 @@ let _pcpShown = false;
 let _pcpEl = null;
 let _pcpTimer = null;
 
-function showPostCompletionPrompt() {
-  if (_pcpShown) return;
-  // The finish card (#celebration) holds Again / Challenge / Share / Print; this
-  // prompt sat on top of those buttons. Wait until the card is closed.
+// The finish card (#celebration) holds Again / Challenge / Share / Print, and this
+// prompt must never sit on those buttons. The card only opens after the finish
+// animation, so "not open right now" is not enough: resolve once it has opened AND closed.
+function finishCardClosed() {
   const celeb = document.getElementById("celebration");
-  if (celeb && !celeb.classList.contains("hidden")) {
+  if (!celeb) return Promise.resolve();
+  return new Promise((resolve) => {
+    let opened = !celeb.classList.contains("hidden");
     const obs = new MutationObserver(() => {
-      if (!celeb.classList.contains("hidden")) return;
-      obs.disconnect();
-      // Closed via "Again"/"New" → a new picture is coming; don't ask about the old one.
-      // Closed into the challenge / share modal → that is the share already; skip.
-      setTimeout(() => {
-        const busy = document.getElementById("loading-overlay")?.style.display?.includes("flex")
-          || document.querySelector(".share-modal:not(.hidden)");
-        if (!busy) showPostCompletionPrompt();
-      }, 400);
+      if (!celeb.classList.contains("hidden")) { opened = true; return; }
+      if (opened) { obs.disconnect(); resolve(); }
     });
     obs.observe(celeb, { attributes: true, attributeFilter: ["class"] });
-    return;
-  }
+  });
+}
+
+function showPostCompletionPrompt() {
+  if (_pcpShown) return;
   _pcpShown = true;
 
   if (_pcpEl) _pcpEl.remove();
@@ -1012,6 +1010,7 @@ function getAuthHeaders() {
 }
 
 export async function syncProgressToServer(progress) {
+  const cardClosed = finishCardClosed(); // watch from the start: the card may open and close before the reply
   try {
     const p = progress || getProgress();
     const res = await apiPost("/api/community/progress", {
@@ -1047,10 +1046,13 @@ export async function syncProgressToServer(progress) {
       }
     }
 
-    // Show post-completion prompt after a short delay (UX: let any celebration settle first).
-    setTimeout(() => {
-      if (!previewCanvas?.hidden) showPostCompletionPrompt();
-    }, 1800);
+    // Closed via "Again"/"New" → a new picture is coming; don't ask about the old one.
+    // Closed into the challenge / share modal → that is the share already; skip.
+    cardClosed.then(() => setTimeout(() => {
+      const busy = document.getElementById("loading-overlay")?.style.display?.includes("flex")
+        || document.querySelector(".share-modal:not(.hidden)");
+      if (!busy && !previewCanvas?.hidden) showPostCompletionPrompt();
+    }, 400));
 
     // From the 2nd finished picture on, once per device: the first finish belongs to
     // the web → app bar alone (growth plan G5). ">= 2", so a failed sync only delays it.

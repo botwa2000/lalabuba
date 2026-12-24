@@ -247,7 +247,7 @@
   min-width: 16px; height: 16px;
   padding: 0 4px;
   border-radius: 999px;
-  background: var(--purple);
+  background: var(--purple-fill, #7c4dff);
   color: #fff;
   font-size: 0.62rem;
   font-weight: 800;
@@ -532,7 +532,7 @@
      button in DOM order and would otherwise intercept taps on the hamburger. */
   z-index: 350;
 }
-.mobile-menu-btn:hover { background: var(--purple); color: #fff; }
+.mobile-menu-btn:hover { background: var(--purple-fill, #7c4dff); color: #fff; }
 
 @media (max-width: 767px) {
   .site-header { position: sticky; top: 0; }
