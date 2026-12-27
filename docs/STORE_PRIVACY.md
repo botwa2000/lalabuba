@@ -49,7 +49,9 @@ earlier day — on the website sent only with analytics consent; `source` = wher
 calendar was opened: home | panel | finish | page, added 2026-12-06), `teaser_click`,
 `gallery_resume`, `book_progress` (`count`), `app_banner` (`act` = shown | click |
 dismiss), `review_prompt` / `review_store_open` from the finish-card rating offer
-(`act` = shown, `source` = finish; app 1.0.32+, added 2026-12-06; `ask` = 1 | 2, which automatic store-rating ask it was, app 1.0.33+, added 2026-12-13). `reminder` (`act` = on | off | open; app 1.0.33+, added 2026-12-13): the R5 daily reminder a grown-up sets behind the parental gate. The reminder itself is a **local** notification scheduled on the device (no push service, no token, nothing sent when it fires); the chosen hour stays on the device and is not sent. Enum/number props only (server allow-list), same retention and IDs as
+(`act` = shown, `source` = finish; app 1.0.32+, added 2026-12-06; `ask` = 1 | 2, which automatic store-rating ask it was, app 1.0.33+, added 2026-12-13). `reminder` (`act` = on | off | open; app 1.0.33+, added 2026-12-13): the R5 daily reminder a grown-up sets behind the parental gate. The reminder itself is a **local** notification scheduled on the device (no push service, no token, nothing sent when it fires); the chosen hour stays on the device and is not sent. **2026-12-27:** the server dropped the three `reminder` values until this day (its allow-list knew only the
+banner's); they are stored now, exactly as declared here, so nothing new is collected.
+Enum/number props only (server allow-list), same retention and IDs as
 every usage event; no new data type, so no store-form change ("Product
 interaction" / "App interactions" already declared).
 
@@ -60,6 +62,11 @@ deleted with the tab and never sent. The link is a plain link: nothing loads fro
 store before it is tapped. On a tap the store receives our origin only (no path);
 the Play link carries `utm_source=web-banner`, which the app reports back once as
 the install referrer (already declared).
+
+**Website (2026-12-27, no new data):** when a visitor taps OK on the consent notice, the server
+checks once whether the same visit had already interacted under its daily anonymous hash, so the
+person is not counted as "left without interacting". Only that yes/no is used; the hash and the
+new ID are never stored together.
 
 **Website (2026-12-04, no store-form change):** returning-visit bucket `ret`
 on the visit's `app_open` (growth plan M2), **only with analytics consent**: the

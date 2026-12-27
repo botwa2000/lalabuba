@@ -48,6 +48,12 @@ t("props keep only allow-listed keys with small scalar values", () => {
   // M3 lever props: day 1–31 integer, act enum, again boolean.
   assert.deepStrictEqual(usage._cleanProps({ day: 5, act: "click", again: true }), { day: 5, act: "click", again: true });
   assert.strictEqual(usage._cleanProps({ day: 40, act: "Emma" }), null);
+  // Every act a client sends must survive (the app's reminder sends on/off/open; they were dropped until 12-27).
+  for (const act of ["shown", "click", "dismiss", "on", "off", "open"]) assert.deepStrictEqual(usage._cleanProps({ act }), { act });
+  const dart = require("fs").readFileSync(require("path").join(__dirname, "../flutter_app/lib/shared/services/reminder_service.dart"), "utf8");
+  const sent = [...dart.matchAll(/'act': '(\w+)'/g)].map((m) => m[1]);
+  assert(sent.length >= 3);
+  for (const act of sent) assert.deepStrictEqual(usage._cleanProps({ act }), { act }, "reminder act " + act);
   for (const e of ["daily_open", "advent_door", "teaser_click", "gallery_resume", "book_progress", "app_banner"]) assert(usage.EVENTS.has(e), e);
   assert.strictEqual(usage._cleanProps({ dev: "iPhone 15", pct: -3 }), null);
   assert.strictEqual(usage._cleanProps(["a"]), null);
@@ -713,6 +719,24 @@ console.log("stats-extra.js (owner panels, 2026-12-19)");
   t("page paths: full Search Console URLs and our paths compare equal", () => {
     assert.strictEqual(ex._pathOf("https://lalabuba.com/de/ausmalbilder/hund/"), "/de/ausmalbilder/hund");
     assert.strictEqual(ex._pathOf("https://lalabuba.com/"), "/");
+  });
+  t("CP4: web funnel splits by season and device; undated devices count in the totals only", () => {
+    const owner = (p) => (p === "/x/noel" ? "christmas" : null);
+    const f = ex._fixTable([
+      { period: "before", lp: "/x/noel", dev: "phone", opened: "10", filled: "4", completed: "1" },
+      { period: "before", lp: null, dev: "desktop", opened: "20", filled: "10", completed: "5" },
+      { period: "fixWeek", lp: "/x/car", dev: null, opened: "3", filled: "2", completed: "1" }], owner);
+    assert.deepStrictEqual([f.all.before.opened, f.seasonal.before.filled, f.evergreen.before.completed], [30, 4, 5]);
+    assert.deepStrictEqual([f.mobile.before.opened, f.desktop.before.opened], [10, 20]);
+    assert.deepStrictEqual([f.all.fixWeek.opened, f.mobile.fixWeek.opened, f.desktop.fixWeek.opened], [3, 0, 0]);
+  });
+  t("CP4: before/after per term, with the chosen page's share", () => {
+    const seo = { TERMS: ["roket boyama"], targetFor: () => "/tr/roket/" };
+    const r = (after, page, impressions, clicks, pos) => ({ search_type: "web", query: "roket boyama", after, page: "https://lalabuba.com" + page, impressions, clicks, pos });
+    const [x, ...imgs] = ex._termsBeforeAfter([r(false, "/tr/roket/", 50, 1, 400), r(false, "/tr/roket/a/", 50, 0, 200), r(true, "/tr/roket/", 9, 1, 45), r(true, "/tr/roket/a/", 1, 0, 5)], seo, () => null);
+    assert.deepStrictEqual([x.before.impressions, x.before.position, x.before.targetShare, x.before.pages], [100, 6, 0.5, 2]);
+    assert.deepStrictEqual([x.after.clicks, x.after.position, x.after.targetShare, x.after.pages], [1, 5, 0.9, 1]);
+    assert(imgs.length && imgs.every((i) => i.type === "image" && i.after.position === null));
   });
   t("scorecard ratios are null without a base, never NaN", () => {
     assert.strictEqual(ex._metricValue("firstColour", { opens: 0, fills: 0 }), null);

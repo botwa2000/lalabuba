@@ -241,6 +241,49 @@ const sum = (rows, k) => rows.reduce((a, r) => a + (r[k] || 0), 0);
     assert.strictEqual(await usage.classifyScriptedWeb(), 0, "a second run changes nothing");
   });
 
+  await t("a consent tap in mid-visit does not turn a person into an unengaged visitor", async () => {
+    const req = { headers: { origin: "https://lalabuba.com", "user-agent": "Mozilla/5.0 (Windows NT 10.0) Chrome/131.0 Safari/537.36" }, socket: { remoteAddress: "203.0.113.7" } };
+    const iid = id(70), other = id(71);
+    await usage.recordEvents(req, { events: [{ e: "page_view", s: "/" }, { e: "engage", s: "/" }] });               // before consent: daily hash
+    await usage.recordEvents(req, { iid, events: [{ e: "first_fill", s: "/" }, { e: "complete", s: "/" }] });        // after it: install ID
+    const seen = async (x) => (await db.query("SELECT DISTINCT traffic FROM usage_events WHERE install_id = $1", [x])).rows.map((r) => r.traffic);
+    assert.deepStrictEqual(await seen(iid), ["human"]);
+    assert.strictEqual((await db.query("SELECT traffic FROM usage_installs WHERE install_id = $1", [iid])).rows[0].traffic, "human");
+    // Somebody who never touched the page stays unengaged, with or without an ID.
+    await usage.recordEvents({ ...req, socket: { remoteAddress: "203.0.113.8" } }, { iid: other, events: [{ e: "page_view", s: "/" }] });
+    assert.deepStrictEqual(await seen(other), ["unengaged"]);
+  });
+  await t("CP4 part: bar funnel, dark-mode periods, terms and reminder groups from real SQL", async () => {
+    await db.query("TRUNCATE usage_events, generation_log, usage_installs, store_daily, gsc_queries");
+    const ev = (day, platform, uid, e, props = null, version = null) => db.query(
+      `INSERT INTO usage_events (ts, platform, install_id, visitor_hash, event, props, app_version, traffic) VALUES ($1,$2,$3,$4,$5,$6,$7,'human')`,
+      [day instanceof Date ? day : `${day}T10:00:00Z`, platform, /^0000/.test(uid) ? uid : null, /^0000/.test(uid) ? null : uid, e, props && JSON.stringify(props), version]);
+    for (const [day, u, dev] of [["2026-12-10", "p1", "phone"], ["2026-12-25", "p2", "phone"], ["2026-12-26", "d1", "desktop"]]) {
+      for (const e of ["picture_open", "first_fill", "complete"]) await ev(day, "web", u, e, { lp: "/x" });
+      await ev(day, "web", u, "page_leave", { dev, secs: 30 });
+    }
+    await ev("2026-12-25", "web", "p2", "app_banner", { act: "shown" });
+    await ev("2026-12-25", "web", "p2", "app_banner", { act: "click" });
+    await db.query(`INSERT INTO usage_installs (install_id, platform, first_seen, last_seen, acq_source, traffic) VALUES ($1,'android','2026-12-25T11:00Z','2026-12-25T11:00Z','web-banner','human')`, [id(80)]);
+    await db.query(`INSERT INTO store_daily (day, platform, metric, value) VALUES ('2026-12-26','ios','src:Web referrer',2)`);
+    for (const [day, page, imp] of [["2026-12-20", "a", 10], ["2026-12-24", "a", 99], ["2026-12-26", "b", 7]]) await db.query(
+      `INSERT INTO gsc_queries (day, search_type, query, page, country, clicks, impressions, position_sum) VALUES ($1,'web','roket boyama',$2,'tur',1,$3,$4)`,
+      [day, `https://lalabuba.com/${page}/`, imp, imp * 8]);
+    // One install turns the reminder on and is back on day 7; one never does; one runs an older app.
+    await ev(ago(8), "ios", id(81), "reminder", { act: "on" }, "1.0.33+1122"); await ev(ago(1), "ios", id(81), "app_open", null, "1.0.34+1123");
+    await ev(ago(8), "ios", id(82), "app_open", null, "1.0.33+1122");
+    await ev(ago(8), "ios", id(83), "app_open", null, "1.0.32+1121"); await ev(ago(8), "android", id(84), "app_open", null, "odd");
+    const c = (await stats.getStats({ parts: "checkpoint" })).checkpoint;
+    assert.deepStrictEqual([c.fix.all.before.opened, c.fix.mobile.fixWeek.completed, c.fix.desktop.fixWeek.completed, c.fix.all.since.opened], [1, 1, 1, 0]);
+    assert.strictEqual(c.banner.length, 1);
+    assert.deepStrictEqual({ ...c.banner[0] }, { week: "2026-12-21", mobile: 1, desktop: 1, unknown: 0, shown: 1, click: 1, dismiss: 0, android: 1, iosWeb: 2 });
+    const rk = c.terms.rows.find((r) => r.query === "roket boyama");
+    assert.deepStrictEqual([rk.before.impressions, rk.after.impressions, rk.after.position, c.terms.afterDays], [10, 7, 8, 2], "12-24 itself is left out");
+    assert.deepStrictEqual(c.reminder.groups, [
+      { platform: "ios", opted: false, n: 1, b7: 1, r7: 0, rw: 0 }, { platform: "ios", opted: true, n: 1, b7: 1, r7: 1, rw: 1 }]);
+    assert.deepStrictEqual(c.reminder.acts, [{ platform: "ios", act: "on", n: 1, users: 1 }]);
+  });
+
   console.log(`\n${n} passed`);
   process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });
