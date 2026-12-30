@@ -2,7 +2,7 @@
 // 24 doors, each a reviewed library picture (GET /api/advent). Doors up to today
 // (the device's local date) open; later doors stay shut. Opened doors are kept on
 // this device (localStorage lb_advent) — that is the calendar itself, nothing is
-// sent with it. Shown 1 Dec – 6 Jan. A door opens its picture on the canvas via
+// sent with it. Shown only while Advent is the server's theme (season.js → setAdventOn). A door opens its picture on the canvas via
 // the 'lalabuba:open-picture' event (main.js), never a generation.
 import { t, getCurrentLang } from './i18n.js';
 
@@ -12,6 +12,10 @@ const KEY = 'lb_advent';
 // card, a topic/Christmas page link) — sent as advent_door's `source`, so each
 // placement's door opens can be compared (December placement, 2026-12-06).
 let entry = null;
+
+// Set by season.js from the server's switch; off until the server says otherwise.
+let on = false;
+export function setAdventOn(v) { on = !!v; refreshAdventEntry(); }
 
 /** Pure: which day of Advent `d` (a Date, local time) is — 0 outside the season,
  *  1–24 in December, 24 from Christmas until 6 January. */
@@ -80,11 +84,13 @@ export function markDoorOpened(day) {
   refreshAdventEntry();
 }
 
-/** Today's door: { day, opened } in season, else null. */
+/** Today's door: { day, opened } while the calendar is on, else null. Between the
+ *  first Advent Sunday and 1 December: { day: 1, soon: true } (every door shut). */
 export function todayDoor() {
+  if (!on) return null;
   const now = today();
   const day = adventDay(now);
-  if (!day) return null;
+  if (!day) return { day: 1, opened: false, soon: true };
   const s = loadState();
   return { day, opened: s.year === seasonYear(now) && s.opened.includes(day) };
 }
@@ -96,7 +102,7 @@ export function refreshAdventEntry() {
   if (banner) {
     banner.hidden = !st;
     if (st) {
-      const line = st.opened ? t('adventBannerDone', st.day) : t('adventBannerOpen', st.day);
+      const line = st.soon ? t('adventLocked', 1) : st.opened ? t('adventBannerDone', st.day) : t('adventBannerOpen', st.day);
       document.getElementById('advent-banner-line').textContent = line;
       document.getElementById('advent-banner-day').textContent = String(st.day);
       banner.classList.toggle('done', st.opened);
@@ -117,7 +123,7 @@ export function fillCelebrationAdvent() {
   if (!btn) return;
   const st = todayDoor();
   btn.hidden = !st;
-  if (st) btn.textContent = st.opened ? `🎄 ${t('adventPill')}` : t('adventFinishBtn');
+  if (st) btn.textContent = st.opened || st.soon ? `🎄 ${t('adventPill')}` : t('adventFinishBtn');
 }
 
 function openPicture(door) {
@@ -195,7 +201,6 @@ export async function openAdvent(from = null) {
 }
 
 export function initAdvent() {
-  const dayNow = adventDay(today());
   refreshAdventEntry();
   document.getElementById('advent-pill')?.addEventListener('click', () => openAdvent('panel'));
   document.getElementById('advent-banner')?.addEventListener('click', () => openAdvent('home'));
@@ -203,6 +208,9 @@ export function initAdvent() {
   const m = document.getElementById('advent-modal');
   m?.addEventListener('click', (e) => { if (e.target === m) closeModal(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && m && !m.classList.contains('hidden')) closeModal(); });
-  // Links from Christmas and Advent pages: /?advent=1
-  if (dayNow && new URLSearchParams(location.search).get('advent') === '1') openAdvent('page');
+}
+
+/** Links from topic pages: /?advent=1 opens the calendar, if it is on. */
+export function openFromLink() {
+  if (on && new URLSearchParams(location.search).get('advent') === '1') openAdvent('page');
 }

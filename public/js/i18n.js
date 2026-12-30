@@ -5900,6 +5900,19 @@ const COLORING_SEASON_LABELS = {
   pl:'🎄 Kolorowanki świąteczne →', tr:'🎄 Yılbaşı boyamaları →',
   zh:'🎄 圣诞涂色页 →', hi:'🎄 क्रिसमस के चित्र →',
 };
+// 27 December – end of January (slugs and headings of lib/seasonal-topics-holidays.js)
+const COLORING_WINTER_SLUGS = {
+  en:'winter', de:'winter', fr:'hiver',
+  es:'invierno', pt:'inverno', ru:'zima',
+  it:'inverno', nl:'winter', pl:'zima',
+  tr:'kis', zh:'dongtian', hi:'sardi',
+};
+const COLORING_WINTER_LABELS = {
+  en:'❄️ Winter Coloring Pages →', de:'❄️ Winter Ausmalbilder →', fr:'❄️ Coloriages hiver →',
+  es:'❄️ Dibujos de invierno para colorear →', pt:'❄️ Desenhos de inverno para colorir →', ru:'❄️ Раскраски «Зима» →',
+  it:'❄️ Disegni invernali da colorare →', nl:'❄️ Winter kleurplaten →', pl:'❄️ Kolorowanki zima →',
+  tr:'❄️ Kış Boyama Sayfaları →', zh:'❄️ 冬天涂色页 →', hi:'❄️ सर्दी के रंग भरने के चित्र →',
+};
 
 const COLORING_TODAY_SLUGS = {
   en:'today', de:'heute', fr:'aujourd-hui', es:'hoy', pt:'hoje',
@@ -5939,10 +5952,14 @@ function updateTopicLinks(lang) {
   }
   const seasonLink = document.getElementById('hero-season-link');
   if (seasonLink) {
-    const month = new Date().getMonth();
+    // Christmas from November to 26 December, then winter until the end of January.
+    const now = new Date(), month = now.getMonth();
+    const winter = month === 0 || (month === 11 && now.getDate() > 26);
+    const slugs = winter ? COLORING_WINTER_SLUGS : COLORING_SEASON_SLUGS;
+    const labels = winter ? COLORING_WINTER_LABELS : COLORING_SEASON_LABELS;
     seasonLink.hidden = !(month >= 10 || month === 0);
-    seasonLink.href = getTopicHref(lang, COLORING_SEASON_SLUGS[lang] || COLORING_SEASON_SLUGS.en);
-    seasonLink.textContent = COLORING_SEASON_LABELS[lang] || COLORING_SEASON_LABELS.en;
+    seasonLink.href = getTopicHref(lang, slugs[lang] || slugs.en);
+    seasonLink.textContent = labels[lang] || labels.en;
   }
   const footerColoringLink = document.getElementById('footer-coloring-link');
   if (footerColoringLink) footerColoringLink.href = hubHref;

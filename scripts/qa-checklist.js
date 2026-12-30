@@ -110,7 +110,32 @@ async function visitor(name, { w, h, phone = false, real = false, consent = true
   return v;
 }
 
+// The server's seasonal theme (lib/season.js): advent | winter | null.
+let season = { theme: null };
+
 const PARTS = {
+  async season() {
+    const v = await visitor('season', { w: 390, h: 844, phone: true });
+    const { page } = v;
+    await page.goto(`${TARGET}/tr/`); await v.wait(1200);
+    const w = season.theme === 'winter', a = season.theme === 'advent';
+    await v.step(`theme "${season.theme}": only its banner shows, in the visitor's language`, async () => {
+      if (season.theme) await page.locator(w ? '#winter-banner' : '#advent-banner').waitFor({ timeout: 10000 });
+      const r = { advent: await v.visible('#advent-banner'), winter: await v.visible('#winter-banner') };
+      const text = r.winter ? await page.locator('#winter-banner').innerText() : '';
+      return { ok: r.advent === a && r.winter === w && (!w || /Kış/.test(text)), info: JSON.stringify(r) + ' ' + text.replace(/\s+/g, ' ') };
+    });
+    await v.shot('home');
+    await v.step('/?advent=1 opens the calendar only in Advent', async () => {
+      await page.goto(`${TARGET}/?advent=1`); await v.wait(2500); return { ok: (await v.visible('#advent-modal')) === a };
+    });
+    if (w) await v.step('winter banner opens the winter page', async () => {
+      await page.goto(`${TARGET}/tr/`); await page.locator('#winter-banner').waitFor({ timeout: 10000 }); await page.locator('#winter-banner').click(); await page.waitForURL(/\/kis\/$/, { timeout: 15000 });
+      return { ok: /Kış/.test(await page.locator('h1').innerText()), info: page.url() };
+    });
+    return v.end();
+  },
+
   async hero() {
     const v = await visitor('hero', { w: 1440, h: 900, consent: false });
     const { page } = v;
@@ -323,7 +348,7 @@ for (const theme of ['light', 'dark']) {
       return { ok: a.every((n) => n === 0) && x.getImageData(c.width * .36, c.height * .4, 1, 1).data[3] === 255, info: `corner opacity ${a}` };
     }));
     let drawn = false;
-    for (const [name, open, close, needsPicture] of DIALOGS) {
+    for (const [name, open, close, needsPicture] of DIALOGS.filter(([n]) => n !== 'advent' || season.theme === 'advent')) {
       await v.step(`${name}: opens, text readable`, async () => {
         if (needsPicture && !drawn) {
           await v.draw('cat'); drawn = true;
@@ -384,6 +409,7 @@ for (const theme of ['light', 'dark']) {
   const entry = (await (await fetch(`${live}/api/gallery?topic=cat`)).json()).easy[0];
   const img = await fetch(live + entry.url);
   pic = { url: entry.url, type: img.headers.get('content-type'), body: Buffer.from(await img.arrayBuffer()) };
+  season = await (await fetch(`${TARGET}/api/season?lang=en`)).json();
   const names = Object.keys(PARTS).filter((n) => !ONLY.length || ONLY.some((o) => n.startsWith(o)));
   await Promise.all(names.map(async (n) => {
     try { console.log(await PARTS[n]()); } catch (e) { failures++; console.log(`── ${n}\n  FAIL part stopped — ${e.message.split('\n')[0]}`); }

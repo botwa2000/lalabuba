@@ -59,6 +59,7 @@ const _strings = {
   'adventPill': 'Advent calendar',
   'adventBannerOpen': 'Open door {n}!',
   'adventBannerDone': 'Door {n} is open ✓',
+  'adventLocked': 'Door {n} opens on December {n}.',
   'adventFinishBtn': "🎄 Open today's door",
   'rateAppFinish': '⭐ For grown-ups: rate Lalabuba',
 };
@@ -191,9 +192,10 @@ void main() {
       expect(find.text('Door 6 is open ✓'), findsOneWidget);
     });
 
-    testWidgets('hidden outside 1 Dec – 6 Jan', (tester) async {
-      await pump(tester, DateTime(2027, 1, 7, 9));
-      expect(find.byKey(const ValueKey('advent-home-card')), findsNothing);
+    testWidgets('first Advent Sunday (28 Nov): says when door 1 opens', (tester) async {
+      await pump(tester, DateTime(2027, 11, 28, 9));
+      expect(find.text('Door 1 opens on December 1.'), findsOneWidget);
+      expect(find.text('1'), findsOneWidget);
     });
   });
 

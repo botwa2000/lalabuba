@@ -142,23 +142,23 @@
 
   <link rel="preload" href="/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/fredoka-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="/css/fonts.css?v=447" />
-  <link rel="stylesheet" href="/css/tokens.css?v=447" />
-  <link rel="stylesheet" href="/css/header.css?v=447" />
-  <link rel="stylesheet" href="/css/hero.css?v=447" />
-  <link rel="stylesheet" href="/css/generator.css?v=447" />
-  <link rel="stylesheet" href="/css/layout.css?v=447" />
-  <link rel="stylesheet" href="/css/workspace.css?v=447" />
-  <link rel="stylesheet" href="/css/palette.css?v=447" />
-  <link rel="stylesheet" href="/css/modals.css?v=447" />
-  <link rel="stylesheet" href="/css/footer.css?v=447" />
-  <link rel="stylesheet" href="/css/print.css?v=447" />
-  <link rel="stylesheet" href="/css/cookies.css?v=447" />
-  <link rel="stylesheet" href="/css/onboarding.css?v=447" />
-  <link rel="stylesheet" href="/css/community.css?v=447" />
-  <link rel="stylesheet" href="/css/account.css?v=447" />
-  <script src="/js/cookies.js?v=447"></script>
-  <script src="/js/t.js?v=447" defer></script>
+  <link rel="stylesheet" href="/css/fonts.css?v=448" />
+  <link rel="stylesheet" href="/css/tokens.css?v=448" />
+  <link rel="stylesheet" href="/css/header.css?v=448" />
+  <link rel="stylesheet" href="/css/hero.css?v=448" />
+  <link rel="stylesheet" href="/css/generator.css?v=448" />
+  <link rel="stylesheet" href="/css/layout.css?v=448" />
+  <link rel="stylesheet" href="/css/workspace.css?v=448" />
+  <link rel="stylesheet" href="/css/palette.css?v=448" />
+  <link rel="stylesheet" href="/css/modals.css?v=448" />
+  <link rel="stylesheet" href="/css/footer.css?v=448" />
+  <link rel="stylesheet" href="/css/print.css?v=448" />
+  <link rel="stylesheet" href="/css/cookies.css?v=448" />
+  <link rel="stylesheet" href="/css/onboarding.css?v=448" />
+  <link rel="stylesheet" href="/css/community.css?v=448" />
+  <link rel="stylesheet" href="/css/account.css?v=448" />
+  <script src="/js/cookies.js?v=448"></script>
+  <script src="/js/t.js?v=448" defer></script>
 </head>
 <body>
   <div class="app app-hero">
@@ -225,7 +225,7 @@
         </button>
       </div>
       <a class="logo-lockup" href="/" aria-label="Lalabuba — home">
-        <img src="/logo.png?v=447" alt="" class="logo-mascot" aria-hidden="true" width="240" height="160" />
+        <img src="/logo.png?v=448" alt="" class="logo-mascot" aria-hidden="true" width="240" height="160" />
         <h1 class="logo" aria-label="Lalabuba">
           <span style="--i:0">L</span><span style="--i:1">a</span><span style="--i:2">l</span><span style="--i:3">a</span><span style="--i:4">b</span><span style="--i:5">u</span><span style="--i:6">b</span><span style="--i:7">a</span>
         </h1>
@@ -244,8 +244,9 @@
           <h2 class="hero-draw-heading" data-i18n="heroHeading">What should we draw today? ✨</h2>
           <p class="hero-sub-heading" data-i18n="heroSub">Draw it · Color it · Love it 🌈 — type anything, AI draws it for you!</p>
 
-          <!-- Advent calendar first on the home screen (1 Dec – 6 Jan), above the
-               search bar; hero state only. Filled by advent.js. -->
+          <!-- Season's banner first on the home screen, above the search bar; hero
+               state only. The server says which one shows (season.js): Advent
+               calendar (filled by advent.js) or winter pictures. -->
           <button id="advent-banner" class="advent-banner" type="button" hidden>
             <span class="advent-banner-tree" aria-hidden="true">🎄</span>
             <span class="advent-banner-text">
@@ -254,6 +255,14 @@
             </span>
             <span id="advent-banner-day" class="advent-banner-day" aria-hidden="true"></span>
           </button>
+          <a id="winter-banner" class="advent-banner winter" href="/en/coloring-pages/winter/" hidden>
+            <span class="advent-banner-tree" aria-hidden="true">❄️</span>
+            <span class="advent-banner-text">
+              <small id="winter-banner-title"></small>
+              <b id="winter-banner-line"></b>
+            </span>
+            <span class="advent-banner-day" aria-hidden="true">→</span>
+          </a>
 
           <!-- Hero: tagline + daily word + suggestion cards -->
           <section class="hero-section">
@@ -288,12 +297,16 @@
               <p class="wip-title" data-i18n="wipTitle">Keep colouring</p>
               <div id="wip-list" class="wip-list"></div>
             </div>
-            <!-- Advent calendar (growth plan R1): shown 1 Dec – 6 Jan by advent.js -->
+            <!-- Advent calendar (growth plan R1) or winter pictures: season.js -->
             <button id="advent-pill" class="advent-pill" type="button" hidden>
               <span aria-hidden="true">🎄</span>
               <span data-i18n="adventPill">Advent calendar</span>
               <span id="advent-pill-day" class="advent-pill-day"></span>
             </button>
+            <a id="winter-pill" class="advent-pill winter" href="/en/coloring-pages/winter/" hidden>
+              <span aria-hidden="true">❄️</span>
+              <span></span>
+            </a>
             <p class="hero-cards-divider" data-i18n="orPickSomething">— or pick something fun —</p>
             <div id="examples-grid" class="examples-grid"></div>
             <button id="shuffle-cards-btn" class="shuffle-cards-btn" type="button" aria-label="Shuffle suggestions">🎲</button>
@@ -410,7 +423,7 @@
               <a href="/coloring-pages/rocket/"    class="hero-topic-card" data-topic="rocket">🚀<span data-i18n="topicRocket">Rocket</span></a>
             </div>
             <div class="hero-browse-links">
-              <a href="/en/coloring-pages/christmas/" class="hero-today-link" id="hero-season-link">🎄 Christmas coloring pages →</a>
+              <a href="/en/coloring-pages/winter/" class="hero-today-link" id="hero-season-link">❄️ Winter Coloring Pages →</a>
               <a href="/coloring-pages/today/" class="hero-today-link" id="hero-today-link" data-i18n="todayColoringLink">🌟 Today's coloring page →</a>
             </div>
           </section>
@@ -753,8 +766,9 @@
       <p id="celebration-journal" class="celebration-journal"></p>
       <p id="celebration-stats" class="celebration-stats"></p>
       <p id="celebration-tomorrow" class="celebration-tomorrow" hidden></p>
-      <!-- Advent (1 Dec – 6 Jan): "Open today's door" → the calendar (advent.js) -->
+      <!-- Season: "Open today's door" → the calendar (advent.js), or the winter pictures -->
       <button id="celebration-advent" type="button" class="celebration-advent" hidden></button>
+      <a id="celebration-winter" class="celebration-advent winter" href="/en/coloring-pages/winter/" hidden><span aria-hidden="true">❄️</span> <span></span></a>
 
       <!-- Picture rating (😍/🙂/😕) → POST /api/feedback kind=picture (js/feedback.js) -->
       <div id="celebration-rate" class="celebration-rate">
@@ -1027,8 +1041,8 @@
 
   <!-- Safety net: if the main module throws before it can hide the splash screen,
        hide it here so the app never appears permanently frozen on native. -->
-  <script type="module" src="/js/main.js?v=447"></script>
-  <script type="module" src="/js/community.js?v=447"></script>
+  <script type="module" src="/js/main.js?v=448"></script>
+  <script type="module" src="/js/community.js?v=448"></script>
 
   <!-- Family members modal -->
   <div id="family-modal" class="family-modal hidden" aria-hidden="true" role="dialog" aria-labelledby="family-modal-title">
@@ -1137,7 +1151,7 @@
   <!-- Account modal (content rendered by account.js) -->
   <div id="account-modal" role="dialog" aria-modal="true" aria-label="Account" hidden></div>
 
-  <script type="module" src="/js/account.js?v=447"></script>
+  <script type="module" src="/js/account.js?v=448"></script>
 </body>
 </html>
 

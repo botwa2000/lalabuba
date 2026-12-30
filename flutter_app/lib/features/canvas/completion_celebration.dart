@@ -67,7 +67,7 @@ class _CelebrationDialog extends StatelessWidget {
   final String? tomorrowText;
 
   /// December: "🎄 Open today's door" (or "🎄 Advent calendar" once it is open)
-  /// → the calendar. Null hides it (outside 1 Dec – 6 Jan).
+  /// → the calendar. Null hides it (Advent is not the server's theme).
   final String? adventLabel;
   final VoidCallback? onAdvent;
 

@@ -3,8 +3,7 @@
 // API for this pinned version; the v6 register() replacement adds global scope
 // lifecycle we don't need. Intentional until we bump the package major.
 // ignore_for_file: deprecated_member_use
-import '../advent/advent_home_card.dart';
-import '../advent/advent_screen.dart' show adventDay;
+import '../advent/season.dart' show SeasonHomeCard;
 import '../daily/daily_picture.dart' show DailyPictureCard;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -296,11 +295,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // December: Advent calendar first, above the subject field.
-              if (adventDay(DateTime.now()) > 0) ...[
-                AdventHomeCard(l10n: l10n),
-                const SizedBox(height: 14),
-              ],
+              // Season first (Advent calendar or winter pictures, server's choice), above the subject field.
+              SeasonHomeCard(l10n: l10n, gap: 14),
               // Text input — full panel width as a direct column child.
               // No Row/Expanded/Showcase nesting to avoid width-collapse bug.
               LalaShowcase(
@@ -487,12 +483,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                // December: Advent calendar first (the subject field is the
+                // Season first (Advent calendar or winter pictures, server's choice) (the subject field is the
                 // sticky bottom bar, so this is the top of the scroll content).
-                if (adventDay(DateTime.now()) > 0) ...[
-                  AdventHomeCard(l10n: l10n),
-                  const SizedBox(height: 12),
-                ],
+                SeasonHomeCard(l10n: l10n, gap: 12),
                 _buildCollapsibleSettings(context, cs, l10n, settingsAsync.value, sub),
                 const SizedBox(height: 10),
                 homeAsync.whenOrNull(
@@ -558,11 +551,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // December: Advent calendar first.
-                      if (adventDay(DateTime.now()) > 0) ...[
-                        AdventHomeCard(l10n: l10n),
-                        const SizedBox(height: 10),
-                      ],
+                      // Season first (Advent calendar or winter pictures, server's choice).
+                      SeasonHomeCard(l10n: l10n, gap: 10),
                       homeAsync.whenOrNull(
                             data: (home) => home.dailyChallenge != null
                                 ? _buildDailyPill(

@@ -14,6 +14,13 @@ gallery.hasImages = (t) => !!LIB[t];
 const names = require("../lib/image-names");
 const sitemap = require("../lib/sitemap");
 
+// A topic's lead picture is named after the term people search (lib/lead-picture.js) …
+assert.strictEqual(names.pictureUrl("pl", "car", LIB.car.easy[0]), "/img/p/samochod/kolorowanki-samochody.png");
+assert.strictEqual(names.resolve("samochod", "kolorowanki-samochody.png").url, "/img/g/car-easy-1.png");
+// … every other picture after its topic and subject. With this small library almost
+// every picture leads its topic, so the leads are switched off from here on.
+require("../lib/lead-picture").leadUrlFor = () => null;
+
 // Each language uses its own topic slug in folder and file name.
 assert.strictEqual(names.pictureUrl("tr", "car", LIB.car.hard[0]), "/img/p/araba/araba-sporty-hard.png");
 assert.strictEqual(names.pictureUrl("pl", "car", LIB.car.easy[0]), "/img/p/samochod/samochod-tow-easy.png");
@@ -35,11 +42,11 @@ assert.strictEqual(names.resolve("araba", "kedi-sporty-hard.png"), null, "file m
 assert.strictEqual(names.resolve("araba", "araba-nope.png"), null, "unknown picture");
 assert.strictEqual(names.resolve("nope", "nope-tow-easy.png"), null, "unknown topic slug");
 
-// Image sitemap: one <url> per picture page per language, each with its descriptive image.
+// Image sitemap: one <url> per picture page and per topic page per language, each with its descriptive image.
 const xml = sitemap._buildImages();
 assert.ok(xml.includes('xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"'));
 assert.ok(xml.includes("<loc>https://lalabuba.com/boyama-sayfalari/araba/sporty-hard/</loc><image:image><image:loc>https://lalabuba.com/img/p/araba/araba-sporty-hard.png</image:loc>"));
 assert.ok(xml.includes("<loc>https://lalabuba.com/de/ausmalbilder/auto/tow-easy/</loc>"));
 const n = (xml.match(/<url>/g) || []).length;
-assert.strictEqual(n, 4 * 12, `4 pictures × 12 languages, got ${n}`);
+assert.strictEqual(n, 4 * 12 + 3 * 12, `(4 pictures + 3 topic pages) × 12 languages, got ${n}`);
 console.log("image-names: all checks passed");

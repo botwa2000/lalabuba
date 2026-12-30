@@ -97,6 +97,7 @@ purpose, update the script and the list below in the same commit.
 **Hero state (landing page):**
 - [ ] 4 suggestion cards visible, 1 row desktop / 2×2 mobile
 - [ ] Shuffle button (🎲) deals in a new set of 4 cards with animation
+- [ ] Season banner matches `/api/season` (Advent calendar, winter pictures or none; dates and override in `lib/season.js`) and opens the right place
 - [ ] Daily word pill shows (if available) and fills input on click
 - [ ] Draw! is never disabled: with an empty search bar it asks for a word and draws nothing; with a word it draws
 - [ ] Surprise me (💡) fills a random subject

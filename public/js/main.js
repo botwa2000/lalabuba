@@ -29,7 +29,8 @@ import { generatePage, requestGeneratedImage } from './generate.js';
 import { initDrawingTool, setPaintEndCallback, setStrokeEndCallback, updateDrawCanvasMode, creditDrawPenSticker } from './drawing.js';
 import { numberedCapFor, pickMeaningfulTargets, freeComplete, isCovered } from './completion-core.js';
 import { initShareHandlers, loadFromShare, challengeCid } from './share.js?v=435';
-import { initAdvent, openAdvent, refreshAdventEntry, fillCelebrationAdvent } from './advent.js';
+import { initAdvent, openAdvent, fillCelebrationAdvent } from './advent.js';
+import { initSeason, refreshSeason } from './season.js';
 import { initAppBanner, fillAppBanner } from './app-banner.js';
 import { initDailyPicture, refreshDailyPicture, fillCelebrationTeaser } from './daily-pic.js';
 import { initReportPicture } from './report.js';
@@ -1369,7 +1370,7 @@ document.querySelectorAll('.lang-option').forEach(btn => {
     syncExtremeCard(); // its caption is set here, not by data-i18n
     refreshWeekScenePill(); // re-translate the scene-of-the-week pill
     refreshDailyPicture(); // today's picture + tomorrow's teaser in the new language
-    refreshAdventEntry(); // Advent banner line ("Open door 6!") in the new language
+    refreshSeason(); // Advent or winter entries in the new language
     syncCanvasNumbersBtn(); // re-sync after applyTranslations() resets data-i18n buttons
     langDropdown.hidden = true;
     langToggle.setAttribute('aria-expanded', 'false');
@@ -2219,6 +2220,7 @@ try {
   applyTranslations();
   loadFromShare();
   initAdvent();
+  initSeason();
   initAppBanner();
   initDailyPicture();
   refreshWipRow();

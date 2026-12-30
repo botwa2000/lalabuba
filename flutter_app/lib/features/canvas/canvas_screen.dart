@@ -48,6 +48,7 @@ import 'narration_service.dart';
 import 'challenge_link.dart';
 import 'completion_celebration.dart';
 import '../advent/advent_screen.dart' show AdventStore, adventDay;
+import '../advent/season.dart' show seasonProvider;
 import '../daily/daily_picture.dart';
 import 'first_fill_hint.dart';
 import 'challenge_strip.dart';
@@ -2456,10 +2457,12 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     await ReviewPromptService.instance.recordCompletion();
     final offerRating = await ReviewPromptService.instance.offerOnFinish();
 
-    // December: "🎄 Open today's door" (or the calendar once it is open).
+    // While Advent is the server's theme: "🎄 Open today's door" (or the calendar
+    // once it is open). Read as the home card loaded it; unknown = no button.
     String? adventLabel;
     final adventToday = adventDay(DateTime.now());
-    if (adventToday > 0) {
+    final adventOn = ref.read(seasonProvider((l10n.locale, localIsoDate(DateTime.now())))).value?.advent ?? false;
+    if (adventOn && adventToday > 0) {
       try {
         final store = await AdventStore.load(DateTime.now());
         adventLabel = store.opened.contains(adventToday)

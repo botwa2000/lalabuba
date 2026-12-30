@@ -9,9 +9,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:lalabuba/core/l10n/l10n_service.dart';
+import 'package:lalabuba/features/advent/season.dart' show seasonProvider;
 import 'package:lalabuba/features/canvas/canvas_controller.dart';
 import 'package:lalabuba/features/canvas/canvas_models.dart';
 import 'package:lalabuba/features/canvas/canvas_screen.dart';
+import 'package:lalabuba/features/daily/daily_picture.dart' show localIsoDate;
 import 'package:lalabuba/main.dart' as app;
 import 'package:showcaseview/showcaseview.dart';
 
@@ -148,8 +150,9 @@ void main() {
     }
     await shot('03-finish-card');
 
-    // ── 3b. With the December "Advent" button the card is taller than the screen:
-    //       "Keep coloring" must be reachable by a finger drag and must work ────
+    // ── 3b. "Keep coloring" must be reachable (by a finger drag if the card is
+    //       taller than the screen) and must work. The Advent button, which made
+    //       the card taller, shows only while the server's theme is Advent ───────
     final l10n = ProviderScope.containerOf(tester.element(find.byType(CanvasScreen))).read(l10nProvider);
     final keep = find.widgetWithText(TextButton, l10n.t('celebKeep'));
     final cardScroll = find.ancestor(of: keep, matching: find.byType(SingleChildScrollView)).first;
@@ -161,8 +164,9 @@ void main() {
       return keep.hitTestable().evaluate().isNotEmpty &&
           k.top >= box.top - 0.5 && k.bottom <= box.bottom + 0.5 && k.bottom <= safe + 0.5;
     }
-    // Only between 1 Dec and 6 Jan; outside it this check proves nothing → fail.
-    check('advent_button_shown', find.byKey(const ValueKey('celebration-advent')).evaluate().length, 1);
+    final season = await ProviderScope.containerOf(tester.element(find.byType(CanvasScreen)))
+        .read(seasonProvider((l10n.locale, localIsoDate(DateTime.now()))).future);
+    check('advent_button_shown', find.byKey(const ValueKey('celebration-advent')).evaluate().length, season.advent ? 1 : 0);
     // ignore: avoid_print
     print('FLOW_CHECK screen=${tester.view.physicalSize / tester.view.devicePixelRatio}');
     // ignore: avoid_print

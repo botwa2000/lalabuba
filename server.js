@@ -275,7 +275,7 @@ function gallerySection(topicImages, meta, t, pageCtx = {}) {
     ? leadPicture.sectionHtml(pageCtx.lang, pageCtx.topic, topicImages, { basePath: pageCtx.basePath, colorHref: landing.colorHref, esc: landing.esc, pictureSize: imageNames.pictureSize })
     : { html: "", lead: null };
   const leadSlug = leadBlock.lead?.entry.slug;
-  // The Advent link now sits in the page header (advent.withHeroLink), not here.
+  // The Advent link now sits in the page header (season.withHeroLink), not here.
   let html = `${leadBlock.html}<section class="lp-section gallery-section">
     <h2 class="section-heading">${title}</h2>
     <p class="section-sub">${subtitle}</p>`;
@@ -451,7 +451,7 @@ async function serveTopicPageWithGallery(res, topic) {
   enhanced = fillTopicMarkers(enhanced, "en", topic);
   enhanced = parentPackPages.withForm(printables.withTopicPack(enhanced, "en", topic, meta.season), "en");
   if (hasAny) enhanced = withTopicImageMeta(enhanced, "en", topic, topicImages);
-  enhanced = require("./lib/advent").withHeroLink(enhanced, "en");
+  enhanced = require("./lib/season").withHeroLink(enhanced, "en", topic);
 
   serveHtml(res, enhanced);
 }
@@ -541,7 +541,7 @@ function serveDeTopicPageBySlug(res, deSlug) {
     );
   }
   if (enTopic) enhanced = parentPackPages.withForm(printables.withTopicPack(enhanced, "de", enTopic, gallery.TOPIC_META[enTopic]?.season), "de");
-  enhanced = require("./lib/advent").withHeroLink(enhanced, "de");
+  enhanced = require("./lib/season").withHeroLink(enhanced, "de", enTopic);
   return serveHtml(res, enhanced);
 }
 
@@ -1021,7 +1021,7 @@ ${buildNav({ lang, breadcrumbs: [{ href: `/${root}/`, label: t.hubH1 ? t.hubH1.s
   const first = landing.firstPicture(topicImages);
   const withImages = hasAny ? withTopicImageMeta(html, lang, enTopic, topicImages) : html;
   const withPack = parentPackPages.withForm(printables.withTopicPack(withImages, lang, enTopic, gallery.TOPIC_META[enTopic].season), lang);
-  const page = require("./lib/advent").withHeroLink(withPack, lang);
+  const page = require("./lib/season").withHeroLink(withPack, lang, enTopic);
   serveHtml(res, first ? landing.retargetHeroCta(page, landing.colorHref(first.entry, first.difficulty), landing.strings(lang).colorNow) : page);
 }
 
@@ -1703,6 +1703,14 @@ const server = http.createServer(async (req, res) => {
     res.setHeader("Cache-Control", "public, max-age=600");
     res.setHeader("Access-Control-Allow-Origin", "*");
     return res.end(JSON.stringify(require("./lib/daily-picture").daily(lang, parsedUrl.searchParams.get("date"))));
+  }
+
+  // Seasonal theme of the home screen: advent | winter | null (lib/season.js).
+  if (p === "/api/season" && req.method === "GET") {
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.setHeader("Cache-Control", "public, max-age=300");
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    return res.end(JSON.stringify(require("./lib/season").info(parsedUrl.searchParams.get("lang") || "en")));
   }
 
   // Advent calendar doors (growth plan R1): reviewed library pictures, labels in ?lang.
@@ -2452,6 +2460,7 @@ const server = http.createServer(async (req, res) => {
   setInterval(() => usage.purge(), 6 * 60 * 60 * 1000);
   storeImport.start();
   require("./lib/parent-pack").start();
+  require("./lib/season").start();
   // Hourly DeepInfra balance check + alerts (lib/deepinfra-budget.js).
   require("./lib/deepinfra-budget").startMonitor();
 

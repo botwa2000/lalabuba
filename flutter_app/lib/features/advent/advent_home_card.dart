@@ -1,7 +1,9 @@
 // Advent calendar first on the home screen (December placement, 2026-12-06).
-// Web parity: #advent-banner in public/index.html. Shown 1 Dec – 6 Jan above
+// Web parity: #advent-banner in public/index.html. Shown above
 // the subject field: "Advent calendar · Open door 6!" with the day number, or
 // "Door 6 is open ✓" once today's door was opened (here or via today's picture).
+// Whether it shows at all is the server's choice (season.dart); before 1 December
+// it says when door 1 opens.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -49,9 +51,10 @@ class _AdventHomeCardState extends State<AdventHomeCard> {
   @override
   Widget build(BuildContext context) {
     final day = adventDay(_now);
-    if (day == 0) return const SizedBox.shrink();
     final l10n = widget.l10n;
-    final line = l10n.t(_opened ? 'adventBannerDone' : 'adventBannerOpen', {'n': '$day'});
+    final line = day == 0
+        ? l10n.t('adventLocked', {'n': '1'})
+        : l10n.t(_opened ? 'adventBannerDone' : 'adventBannerOpen', {'n': '$day'});
     return Semantics(
       button: true,
       label: '${l10n.t('adventPill')} · $line',
@@ -104,7 +107,7 @@ class _AdventHomeCardState extends State<AdventHomeCard> {
                     color: _opened ? const Color(0xFF2E7D32) : const Color(0xFFFF4757),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Text('$day',
+                  child: Text('${day == 0 ? 1 : day}',
                       textAlign: TextAlign.center,
                       style: GoogleFonts.fredoka(
                           fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white)),

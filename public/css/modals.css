@@ -1216,6 +1216,19 @@
 .advent-banner-day:empty { display: none; }
 .advent-banner.done .advent-banner-day { background: #2e7d32; }
 .app:not(.app-hero) .advent-banner { display: none; }
+/* Winter entries (after Christmas) reuse the Advent ones as links, in blue. */
+.advent-banner.winter, .advent-pill.winter, .celebration-advent.winter { text-decoration: none; }
+.advent-banner.winter {
+  border-color: #1565c0;
+  background: linear-gradient(135deg, #e3f2fd, #f3f9ff);
+  box-shadow: 0 4px 14px rgba(21,101,192,.18);
+  color: #0d2f57;
+}
+.advent-banner.winter:hover { box-shadow: 0 6px 18px rgba(21,101,192,.28); }
+.advent-banner.winter .advent-banner-text small { color: #1565c0; }
+.advent-banner.winter .advent-banner-day { background: #1565c0; }
+.advent-pill.winter { border-color: #42a5f5; background: rgba(66,165,245,.12); }
+.advent-pill.winter:hover { box-shadow: 0 4px 14px rgba(66,165,245,.3); }
 .app.app-hero .hero-section .advent-pill { display: none; }
 
 /* Finish card: "🎄 Open today's door" under the "tomorrow" line (Advent only). */
@@ -1237,6 +1250,10 @@
   cursor: pointer;
   touch-action: manipulation;
   box-shadow: 0 4px 14px rgba(46,125,50,.35);
+}
+.celebration-advent.winter {
+  background: linear-gradient(135deg, #1976d2, #0d47a1);
+  box-shadow: 0 4px 14px rgba(21,101,192,.35);
 }
 .celebration-advent[hidden] { display: none; }
 
