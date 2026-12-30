@@ -209,15 +209,18 @@ statistics carry no AAID or other hardware identifiers (Families policy).
     confirmation, time of the 12-month question, last pack sent. Nothing else: no IP
     (rate limits use a keyed hash that expires within two days), no usage ID, no
     child data, no family-account link.
-  - Legal basis: consent, double opt-in (button press on our page). Processor: Amazon Web
-    Services (Amazon SES, eu-central-1 Frankfurt), `lib/ses.js`.
+  - Legal basis: consent: a checkbox at sign-up (never pre-ticked, enforced by the server),
+    then double opt-in (button press on our page). Processor: Brevo (France).
   - Deleted: at once on unsubscribe; after 72 h if never confirmed; after a hard
     bounce or complaint; 30 days after the 12-month question without an answer.
     Kept: daily totals per language and page (`parent_pack_counts`), no addresses.
-  - **No tracking pixel.** SES adds none and rewrites no link; every mail also refuses
-    both in the request. The switch stays locked until the source of a real test mail was
-    read. Brevo adds a pixel to every mail (removable only on its Enterprise plan), so it
-    sends only mails without that promise: sign-in codes, contact form, alerts.
+  - **Opens are counted anonymously.** Brevo adds an open pixel to every mail (removable
+    only on its Enterprise plan). Each mail is sent with `contactPixelTrackingConsent:
+    false`. Measured 2026-12-30: the open event has an empty address, IP "anonymised" and a
+    neutral ID that does not lead back to the mail. We never see who opened a mail, and we
+    do not claim "no tracking pixel". Loading the pixel does show Brevo the IP address.
+    The same applies to the sign-in-code mails (anonymous because of
+    the tracking setting of our Brevo account; it must stay that way, the notices rely on it).
   - New usage event `pack_form` (act = shown): the form was on screen. Same
     identifiers and rules as every other website event.
 

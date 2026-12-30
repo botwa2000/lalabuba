@@ -34,6 +34,7 @@ async function subscribe(req, res) {
   let b;
   try { b = JSON.parse((await readBody(req)) || "{}"); } catch { return json(res, 400, { error: "bad_request" }); }
   if (b.website) return json(res, 200, { ok: true }); // honeypot
+  if (b.consent !== true) return json(res, 400, { error: "consent" });
   const ip = clientIp(req);
   if (!(await adminAuth.verifyTurnstile(String(b.turnstileToken || ""), ip))) return json(res, 403, { error: "bot_check" });
   try {

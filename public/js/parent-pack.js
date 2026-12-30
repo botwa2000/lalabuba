@@ -8,6 +8,7 @@ if (form && !form.dataset.ready) {
   const msg = form.querySelector('.pp-msg');
   const btn = form.querySelector('.pp-btn');
   const input = form.elements.email;
+  const agree = form.elements.consent;
   let token = '', widget = null, loading = null, waiting = null;
 
   const say = (text, ok) => { msg.textContent = text; msg.className = 'pp-msg ' + (ok ? 'pp-ok' : 'pp-err'); };
@@ -42,12 +43,13 @@ if (form && !form.dataset.ready) {
     e.preventDefault();
     if (btn.disabled) return;
     if (!input.value.trim() || !input.checkValidity()) { say(form.dataset.bad); input.focus(); return; }
+    if (!agree.checked) { say(form.dataset.tick); agree.focus(); return; }
     btn.disabled = true; say('…', true);
     try {
       await loadCheck();
       const res = await fetch('/api/parent-pack/subscribe', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: input.value.trim(), lang: form.dataset.lang, page: location.pathname, website: form.elements.website.value, turnstileToken: await getToken() }),
+        body: JSON.stringify({ email: input.value.trim(), lang: form.dataset.lang, page: location.pathname, consent: agree.checked, website: form.elements.website.value, turnstileToken: await getToken() }),
       });
       if (res.ok) { say(form.dataset.sent, true); form.classList.add('pp-sent'); return; }
       say(res.status === 400 ? form.dataset.bad : form.dataset.fail);

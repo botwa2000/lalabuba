@@ -5,7 +5,7 @@
 // POST { action: "enable" | "disable" }          the flag
 //      { action: "takeout", week, url }           drop a picture from a pack not out yet
 //      { action: "testmails", lang }              the three mails to the team inbox
-//      { action: "mailchecked", ok: true|false }  "test mail arrived without a tracking pixel"
+//      { action: "mailchecked", ok: true|false }  "opens of the test mails are anonymous"
 const adminAuth = require("../../lib/admin-auth");
 const pack = require("../../lib/parent-pack");
 
@@ -34,11 +34,7 @@ module.exports = async function adminParentPack(req, res) {
       const row = await pack.takeOut(String(b.week || ""), String(b.url || ""));
       return row ? send(res, 200, { ok: true }) : send(res, 404, { error: "Not in a pack that can still change." });
     }
-    if (b.action === "testmails") {
-      if (!pack.mailReady()) return send(res, 409, { error: "mail_not_set_up" });
-      await pack.sendTestMails(b.lang);
-      return send(res, 200, { ok: true });
-    }
+    if (b.action === "testmails") { await pack.sendTestMails(b.lang); return send(res, 200, { ok: true }); }
     if (b.action === "mailchecked") { const r = await pack.setMailChecked(b.ok === true); return send(res, r.ok ? 200 : 409, r); }
     return send(res, 400, { error: "Unknown action" });
   } catch (err) {

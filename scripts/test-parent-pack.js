@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Weekly parent pack (growth plan R4). Parts without a database run in `npm test`;
 // with DATABASE_URL = a local database with "test" in its name, the whole cycle runs
-// against real Postgres, a fake Amazon SES and a fake Brevo (alerts only): sign-up → confirm → Friday send → unsubscribe,
+// against real Postgres, a fake Brevo: sign-up → confirm → Friday send → unsubscribe,
 // second run, refusals, limits, withdrawn pictures, retention.
 "use strict";
 const assert = require("assert");
@@ -13,15 +13,27 @@ process.env.LALABUBA_DATA_DIR = tmp;
 process.env.LALABUBA_GALLERY_FILE = path.join(tmp, "gallery.json");
 process.env.JWT_SECRET = "test-secret";
 process.env.BREVO_API_KEY = "test-key";
-process.env.SES_ACCESS_KEY_ID = "AKIDEXAMPLE"; process.env.SES_SECRET_ACCESS_KEY = "wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY";
 const i18n = require("../lib/coloring-i18n");
 const { LANGS, text } = require("../lib/parent-pack-text");
 const gallery = require("../lib/gallery");
 const pack = require("../lib/parent-pack");
 const pages = require("../lib/parent-pack-pages");
-const ses = require("../lib/ses");
 const email = require("../lib/email");
 const { buildPdf } = require("../lib/pdf-pack");
+
+// Brevo stand-in for https.request: every mail goes to `on(mail)` → [status, body] | 0 (no answer).
+const fakeBrevo = (on) => (o, cb) => {
+  assert.equal(o.hostname + o.path, "api.brevo.com/v3/smtp/email");
+  const req = new EventEmitter(); let body = "";
+  req.write = (b) => { body += b; }; req.setTimeout = () => req; req.destroy = (e) => e && req.emit("error", e);
+  req.end = (b) => { if (b) body += b; setImmediate(() => {
+    const [status, answer] = [].concat(on(JSON.parse(body)));
+    if (!status) return req.emit("error", new Error("no answer"));
+    const res = new EventEmitter(); res.statusCode = status; res.resume = () => {}; res.setEncoding = () => {}; cb(res); res.emit("data", answer || "{}"); res.emit("end");
+  }); };
+  return req;
+};
+const BAD_ADDRESS = [400, '{"code":"invalid_parameter","message":"email is not valid in to"}']; // Brevo's real answer, 2026-12-30
 
 let n = 0;
 const t = async (name, fn) => { try { await fn(); n++; } catch (e) { console.error("FAIL", name, "\n", e.stack); process.exitCode = 1; } };
@@ -78,37 +90,45 @@ async function unit() {
   await t("mail-link pages: opening changes nothing without the button; privacy text everywhere", () => {
     assert(!pages.actionPage("confirm", "de", "1.x").includes("submit()")); assert(pages.actionPage("unsubscribe", "de", "1.x").includes("submit()"));
     assert(pages.actionPage("confirm", "de", '"><script>').includes("&quot;&gt;&lt;script&gt;"));
-    for (const l of LANGS) { const h = pages.privacyPage(l); assert(h.includes("Amazon SES") && !h.includes("Brevo") && h.includes('content="noindex"') && !h.includes("/js/t.js")); assert(h.includes(`lang="${i18n.LANGS[l]?.htmlLang || l}"`)); }
+    for (const l of LANGS) { const h = pages.privacyPage(l); assert(h.includes("Brevo") && !h.includes("Amazon") && h.includes('content="noindex"') && !h.includes("/js/t.js")); assert(h.includes(`lang="${i18n.LANGS[l]?.htmlLang || l}"`)); }
   });
-  await t("SES signature equals the official AWS example (get-vanilla-query-order-key-case)", () => {
-    const a = ses.authorization({ method: "GET", path: "/", query: "Param1=value1&Param2=value2", headers: { Host: "example.amazonaws.com", "X-Amz-Date": "20150830T123600Z" },
-      keyId: "AKIDEXAMPLE", secret: "wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY", region: "us-east-1", service: "service" });
-    assert.equal(a, "AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE/20150830/us-east-1/service/aws4_request, SignedHeaders=host;x-amz-date, Signature=b97d918cfa904a5beff61c982a1b6f458b799221646efd99d3219ec94cdf2500");
+  await t("open counting: said on the form, the confirm page and in the notice, 12 languages; box not pre-ticked", () => {
+    for (const l of LANGS) {
+      const x = text(l), f = pages.formHtml(l), e = (v) => v.replace(/"/g, "&quot;");
+      assert(f.includes('<input type="checkbox" name="consent" required/>') && f.includes(e(x.agree)) && f.includes(e(x.opens)) && f.includes(e(x.tick)), l);
+      assert(x.opens.includes("Brevo") && pages.actionPage("confirm", l, "1.x").includes(e(x.opens)), l);
+      assert.equal((x.pv.match(/Brevo/g) || []).length, 3, l); assert(/IP/.test(x.pv), l);
+    }
+    const p = fs.readFileSync(path.join(__dirname, "../public/privacy.html"), "utf8");
+    assert(!/no tracking pixel|Amazon Web Services/i.test(p) && /counts an open anonymously/.test(p));
   });
-  await t("parents' mail: SES in Frankfurt, text only, tracking refused in every request, never Brevo", async () => {
-    const f = global.fetch, h = https.request, seen = [];
-    https.request = () => { throw new Error("Brevo was used"); };
-    let status = 200, type = "";
-    global.fetch = async (url, o) => { seen.push([url, o]); return { ok: status < 300, status, headers: { get: () => type }, text: async () => '{"message":"a@b.de is bad"}' }; };
+  await t("sign-up is refused without the ticked box", async () => {
+    const { Readable } = require("stream"), route = require("../api/parent-pack");
+    pack._on(true);
+    for (const consent of [undefined, false, "true"]) {
+      const req = Readable.from([JSON.stringify({ email: "a@b.de", consent })]); req.method = "POST"; req.headers = {};
+      let status, body; const res = { writeHead: (x) => { status = x; }, end: (x) => { body = x; } };
+      await route(req, res, "/api/parent-pack/subscribe", new URL("https://x.de/"), {}); assert.equal(status, 400); assert.equal(body, '{"error":"consent"}');
+    }
+    pack._on(false);
+  });
+  await t("parents' mail: Brevo, text only, opens anonymous in every request; refusals told apart", async () => {
+    const h = https.request, err = console.error, seen = []; let answer = 201; console.error = () => {};
+    https.request = fakeBrevo((m) => { seen.push(m); return answer; });
     try {
       const m = { to: "a@b.de", subject: "Häschen", text: "Hi", unsubscribeUrl: "https://lalabuba.com/x" };
       await email.sendPlain(m);
-      assert.equal(seen[0][0], "https://email.eu-central-1.amazonaws.com/v2/email/outbound-emails");
-      const b = JSON.parse(seen[0][1].body);
-      assert.deepEqual(b.ConfigurationOverrides, { Tracking: { OpenTrackingEnabled: "DISABLED", ClickTrackingEnabled: "DISABLED" } });
-      assert.deepEqual(Object.keys(b.Content.Simple.Body), ["Text"]); assert.deepEqual(b.Destination, { ToAddresses: ["a@b.de"] }); assert(!b.ConfigurationSetName);
-      assert.deepEqual(b.Content.Simple.Headers.map((x) => x.Name), ["List-Unsubscribe", "List-Unsubscribe-Post"]);
-      status = 400;
-      for (const [code, bad] of [["BadRequestException", true], ["MessageRejected", false], ["SendingPausedException", false], ["MailFromDomainNotVerifiedException", false]]) {
-        type = code + ":http://internal.amazon.com/"; const e = await email.sendPlain(m).then(() => null, (x) => x);
-        assert.equal(e.badAddress, bad, code); assert.equal(e.status, 400); assert.equal(e.message, "SES 400 " + code); // no address in the message
+      assert.deepEqual(seen[0].to, [{ email: "a@b.de", contactPixelTrackingConsent: false }]); assert.equal(seen[0].textContent, "Hi"); assert(!("htmlContent" in seen[0]));
+      assert.deepEqual(Object.keys(seen[0].headers), ["List-Unsubscribe", "List-Unsubscribe-Post"]);
+      for (const [a, bad] of [[BAD_ADDRESS, true], [[400, '{"code":"invalid_parameter","message":"sender is not valid"}'], false], [401, false], [402, false], [429, false]]) {
+        answer = a; const e = await email.sendPlain(m).then(() => null, (x) => x);
+        assert.equal(e.badAddress, bad); assert.equal(e.status, [].concat(a)[0]); assert(!e.message.includes("a@b.de"));
       }
-      const key = process.env.SES_ACCESS_KEY_ID, env = process.env.APP_ENV, n0 = seen.length;
-      delete process.env.SES_ACCESS_KEY_ID; process.env.APP_ENV = "prod";
-      await assert.rejects(email.sendPlain(m), /SES keys not set/); assert.equal(seen.length, n0); // no keys: no mail, no fallback
-      assert.deepEqual(await pack.setEnabled(true), { ok: false, error: "mail_not_set_up" });
-      process.env.SES_ACCESS_KEY_ID = key; if (env === undefined) delete process.env.APP_ENV; else process.env.APP_ENV = env;
-    } finally { global.fetch = f; https.request = h; }
+      const key = process.env.BREVO_API_KEY, env = process.env.APP_ENV, n0 = seen.length;
+      delete process.env.BREVO_API_KEY; process.env.APP_ENV = "prod";
+      await assert.rejects(email.sendPlain(m), /BREVO_API_KEY not set/); assert.equal(seen.length, n0);
+      process.env.BREVO_API_KEY = key; if (env === undefined) delete process.env.APP_ENV; else process.env.APP_ENV = env;
+    } finally { https.request = h; console.error = err; }
   });
   await t("PDF: 5 A4 pages, valid cross-reference table, every language has its strips", async () => {
     const sharp = require("sharp"), files = [];
@@ -125,35 +145,21 @@ async function unit() {
 // ── Whole cycle ──────────────────────────────────────────────────────────────
 async function cycle() {
   const db = require("../lib/db");
-  // answer(m) → 200 | a status | [400, "ErrorCode"] | 0 (no answer)
-  const sent = [], alerts = []; let answer = () => 200;
+  // answer(m) → 201 | a status | [status, body] | 0 (no answer)
+  const sent = [], alerts = []; let answer = () => 201, dead = [];
   const real = https.request;
-  https.request = (o, cb) => {
-    const req = new EventEmitter(); let body = "";
-    req.write = (b) => { body += b; }; req.setTimeout = () => req; req.destroy = (e) => e && req.emit("error", e);
-    req.end = (b) => { if (b) body += b; setImmediate(() => {
-      alerts.push(JSON.parse(body));
-      const res = new EventEmitter(); res.statusCode = 201; res.resume = () => {}; res.setEncoding = () => {}; cb(res); res.emit("data", "{}"); res.emit("end");
-    }); };
-    return req;
-  };
-  let dead = [];
-  global.fetch = async (url, o) => {
-    const reply = (status, type, body) => ({ ok: status < 300, status, headers: { get: () => type }, text: async () => JSON.stringify(body) });
-    assert(url.startsWith("https://email.eu-central-1.amazonaws.com/v2/email/"), url);
-    if (o.method === "GET") { // two pages, to prove the second one is read
-      const second = url.includes("NextToken=p2");
-      return reply(200, "", second ? { SuppressedDestinationSummaries: dead.map((EmailAddress) => ({ EmailAddress })) } : { SuppressedDestinationSummaries: [], NextToken: "p2" });
-    }
-    const b = JSON.parse(o.body), c = b.Content.Simple;
-    const m = { to: b.Destination.ToAddresses[0], text: c.Body.Text.Data, html: c.Body.Html, headers: Object.fromEntries(c.Headers.map((h) => [h.Name, h.Value])) };
-    const [status, type] = [].concat(answer(m));
-    if (!status) throw new Error("no answer");
-    if (status < 300) sent.push(m);
-    return reply(status, type || "TooManyRequestsException", {});
+  https.request = fakeBrevo((b) => {
+    if (!("contactPixelTrackingConsent" in b.to[0])) { alerts.push(b); return 201; }
+    const m = { to: b.to[0].email, text: b.textContent, html: b.htmlContent, headers: b.headers || {} }, a = answer(m);
+    if ([].concat(a)[0] === 201) sent.push(m);
+    return a;
+  });
+  global.fetch = async (url) => {
+    assert(url.startsWith("https://api.brevo.com/v3/smtp/statistics/events?"), url);
+    return { ok: true, status: 200, json: async () => ({ events: url.endsWith("event=hardBounces") ? dead.map((email) => ({ email })) : [] }) };
   };
   const q = async (s, p) => (await db.query(s, p)).rows;
-  const reset = async () => { sent.length = 0; alerts.length = 0; answer = () => 200; dead = []; await db.query("TRUNCATE parent_pack_subscribers, parent_pack_issues, parent_pack_counts, rate_limit_counters"); };
+  const reset = async () => { sent.length = 0; alerts.length = 0; answer = () => 201; dead = []; await db.query("TRUNCATE parent_pack_subscribers, parent_pack_issues, parent_pack_counts, rate_limit_counters"); };
   // Real subjects, so every language has a label.
   const src = process.env.PACK_TEST_GALLERY && JSON.parse(fs.readFileSync(process.env.PACK_TEST_GALLERY, "utf8"));
   assert(src, "PACK_TEST_GALLERY (a copy of data/gallery.json) is needed for the cycle");
@@ -170,7 +176,7 @@ async function cycle() {
     await db.query("DELETE FROM config WHERE key LIKE 'parent_pack%'");
     assert.deepEqual(await pack.setEnabled(true), { ok: false, error: "mail_not_checked" }); assert.equal(pack.enabled(), false);
     assert.equal(await pack.subscribe({ address: "a@b.de", ip: "x" }), "off"); assert.equal(sent.length, 0);
-    await db.setConfig("parent_pack_mail_checked", "true"); assert.equal((await pack.setEnabled(true)).error, "mail_not_checked"); // a check made for another provider
+    await db.setConfig("parent_pack_mail_checked", "ses"); assert.equal((await pack.setEnabled(true)).error, "mail_not_checked"); // a check made for another promise
     assert.deepEqual(await pack.setMailChecked(true), { ok: true }); assert.deepEqual(await pack.setEnabled(true), { ok: true }); assert.equal(pack.enabled(), true);
   });
   await t("sign-up → confirm: one mail, wrong links refused, repeated confirm counted once", async () => {
@@ -201,18 +207,18 @@ async function cycle() {
     assert.equal((await pack.issue("2027-w02")).recipients, 2); assert.equal((await pack.visibleIssue("2027-w02")).pictures.length, 5);
     assert.equal(await pack.takeOut("2027-w02", (await pack.issue("2027-w02")).pictures[0].url), null); // out = fixed
   });
-  await t("SES refuses: a bad address skips one parent, 429 is tried again, no answer is never sent twice", async () => {
+  await t("Brevo refuses: a bad address skips one parent, 429 is tried again, no answer is never sent twice", async () => {
     await reset(); await confirmed("bad@b.de"); await confirmed("ok@b.de"); await confirmed("busy@b.de"); await confirmed("silent@b.de"); await pack.ensureIssue("2027-01-15"); sent.length = 0;
-    let busy = 1; answer = (m) => { const a = m.to; return a === "bad@b.de" ? [400, "BadRequestException"] : a === "silent@b.de" ? 0 : a === "busy@b.de" && busy-- > 0 ? 429 : 200; };
+    let busy = 1; answer = (m) => { const a = m.to; return a === "bad@b.de" ? BAD_ADDRESS : a === "silent@b.de" ? 0 : a === "busy@b.de" && busy-- > 0 ? 429 : 201; };
     await pack.sendDue(FRI); assert.deepEqual(sent.map((m) => m.to), ["ok@b.de"]);
     for (let i = 0; i < 4; i++) await pack.sendDue(FRI);
     assert.deepEqual(sent.map((m) => m.to).sort(), ["busy@b.de", "ok@b.de"]); assert((await pack.issue("2027-w02")).sent_at);
   });
-  await t("SES account refused (sandbox, paused): nobody is skipped, one alert, everyone gets the mail once it works", async () => {
-    await reset(); await confirmed("a@b.de"); await confirmed("c@d.fr"); await pack.ensureIssue("2027-01-15"); sent.length = 0; answer = () => [400, "MessageRejected"];
+  await t("Brevo account refused (credits, key): nobody is skipped, one alert, everyone gets the mail once it works", async () => {
+    await reset(); await confirmed("a@b.de"); await confirmed("c@d.fr"); await pack.ensureIssue("2027-01-15"); sent.length = 0; answer = () => 402;
     for (let i = 0; i < 3; i++) await pack.sendDue(FRI);
     await new Promise((r) => setTimeout(r, 50)); assert.equal(sent.length, 0); assert.equal(alerts.length, 1); assert(!JSON.stringify(alerts).includes("a@b.de")); assert(!(await pack.issue("2027-w02")).sent_at);
-    answer = () => 200; await pack.sendDue(FRI); assert.deepEqual(sent.map((m) => m.to).sort(), ["a@b.de", "c@d.fr"]);
+    answer = () => 201; await pack.sendDue(FRI); assert.deepEqual(sent.map((m) => m.to).sort(), ["a@b.de", "c@d.fr"]);
   });
   await t("not planned or incomplete: nothing goes out, one alert", async () => {
     await reset(); await confirmed("a@b.de"); sent.length = 0; assert.equal(await pack.sendDue(FRI), null);

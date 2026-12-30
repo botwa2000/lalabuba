@@ -24,7 +24,10 @@
   border: 1.5px solid var(--lp-muted, #6b7280);
   border-radius: 10px;
 }
-.pp-email:focus-visible, .pp-btn:focus-visible { outline: 3px solid var(--lp-purple, #7c4dff); outline-offset: 2px; }
+.pp-email:focus-visible, .pp-agree input:focus-visible, .pp-btn:focus-visible { outline: 3px solid var(--lp-purple, #7c4dff); outline-offset: 2px; }
+.pp-agree { display: flex; align-items: flex-start; gap: 10px; flex: 1 1 100%; min-width: 0; padding: 4px 0; font-size: 0.95rem; line-height: 1.45; cursor: pointer; }
+.pp-agree input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: #6d3ff0; cursor: pointer; }
+.pp-agree span { min-width: 0; }
 .pp-hp { position: absolute; left: -9999px; width: 1px; height: 1px; }
 .pp-btn {
   display: inline-flex;
