@@ -430,9 +430,9 @@ These have broken in the past — test explicitly after any related change:
 - [ ] Kill rule: web first-colour or finish rate drops > 10 % → remove the bar.
 
 ### Weekly coloring pack for parents (growth plan R4, 2026-12-30, OFF until switched on)
-- [ ] 🔴 `node scripts/test-parent-pack.js`: dates, choice of pictures, mails, form placement, PDF. With `DATABASE_URL` = a throwaway local database ("test" in its name) and `PACK_TEST_GALLERY` = a copy of `data/gallery.json` it also runs the whole cycle: sign-up → confirm → Friday send → unsubscribe, second run, refusals by Brevo, limits, retention.
+- [ ] 🔴 `node scripts/test-parent-pack.js`: dates, choice of pictures, mails, form placement, PDF. With `DATABASE_URL` = a throwaway local database ("test" in its name) and `PACK_TEST_GALLERY` = a copy of `data/gallery.json` it also runs the whole cycle: sign-up → confirm → Friday send → unsubscribe, second run, refusals by SES, limits, retention.
 - [ ] 🔴 While OFF: no form on picture, topic and PDF pages; `POST /api/parent-pack/subscribe` → 404; `/en/coloring-pages/pack/<week>/` → 404 for visitors.
-- [ ] Before switching on: Brevo → tracking off; /admin/stats → Parent pack → "Send the 3 test mails" → source of each mail has no `<img>` and no link to another host; then "Test mail has no tracking pixel". The switch refuses until then.
+- [ ] Before switching on: Amazon SES set up (docs/parent-pack-ses-setup.md); /admin/stats → Parent pack → "Send the 3 test mails" → source of each mail has no `<img>` and no link to another host; then "Test mail has no tracking pixel". The switch refuses until then.
 - [ ] While ON: form under Print and PDF, never on the canvas, the finish card or in the app; Turnstile loads only when the field is used; same answer for a new and a known address.
 - [ ] Mail links: opening "confirm" changes nothing until the button is pressed; unsubscribe works with one click and deletes the row; both without the statistics beacon.
 - [ ] Pack page in 12 languages, light and dark, 375 px; "Print all" opens a 5-page A4 PDF with the QR footer.

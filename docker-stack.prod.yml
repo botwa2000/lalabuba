@@ -24,6 +24,9 @@ services:
       - lalabuba_prod_GALLERY_ADMIN_KEY
       - lalabuba_prod_JWT_SECRET
       - lalabuba_prod_BREVO_API_KEY
+      # Parent pack mail (docs/parent-pack-ses-setup.md): uncomment once the secrets exist
+      # - lalabuba_prod_SES_ACCESS_KEY_ID
+      # - lalabuba_prod_SES_SECRET_ACCESS_KEY
       - lalabuba_prod_PLAY_SERVICE_ACCOUNT_JSON   # store-import: Play reviews + bulk reports
       - lalabuba_prod_DOCS_SECRET
       - lalabuba_prod_ADMIN_EMAILS     # /admin + /docs login allowlist — never in the repo
@@ -111,6 +114,8 @@ secrets:
   lalabuba_prod_GALLERY_ADMIN_KEY: { external: true }
   lalabuba_prod_JWT_SECRET: { external: true }
   lalabuba_prod_BREVO_API_KEY: { external: true }
+  # lalabuba_prod_SES_ACCESS_KEY_ID: { external: true }
+  # lalabuba_prod_SES_SECRET_ACCESS_KEY: { external: true }
   lalabuba_prod_PLAY_SERVICE_ACCOUNT_JSON: { external: true }
   lalabuba_prod_DOCS_SECRET: { external: true }
   lalabuba_prod_ADMIN_EMAILS: { external: true }
