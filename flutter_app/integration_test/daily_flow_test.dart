@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:lalabuba/core/l10n/l10n_service.dart';
 import 'package:lalabuba/features/canvas/canvas_controller.dart';
 import 'package:lalabuba/features/canvas/canvas_models.dart';
 import 'package:lalabuba/features/canvas/canvas_screen.dart';
@@ -146,6 +147,49 @@ void main() {
       print('FLOW_CHECK finish_teaser_text=${tester.widget<Text>(celebTeaser).data}');
     }
     await shot('03-finish-card');
+
+    // ── 3b. With the December "Advent" button the card is taller than the screen:
+    //       "Keep coloring" must be reachable by a finger drag and must work ────
+    final l10n = ProviderScope.containerOf(tester.element(find.byType(CanvasScreen))).read(l10nProvider);
+    final keep = find.widgetWithText(TextButton, l10n.t('celebKeep'));
+    final cardScroll = find.ancestor(of: keep, matching: find.byType(SingleChildScrollView)).first;
+    // Fully inside the card's visible part, above the home indicator, and tappable.
+    bool keepReachable() {
+      final k = tester.getRect(keep), box = tester.getRect(cardScroll);
+      final view = tester.view.physicalSize.height / tester.view.devicePixelRatio;
+      final safe = view - tester.view.padding.bottom / tester.view.devicePixelRatio;
+      return keep.hitTestable().evaluate().isNotEmpty &&
+          k.top >= box.top - 0.5 && k.bottom <= box.bottom + 0.5 && k.bottom <= safe + 0.5;
+    }
+    // Only between 1 Dec and 6 Jan; outside it this check proves nothing → fail.
+    check('advent_button_shown', find.byKey(const ValueKey('celebration-advent')).evaluate().length, 1);
+    // ignore: avoid_print
+    print('FLOW_CHECK screen=${tester.view.physicalSize / tester.view.devicePixelRatio}');
+    // ignore: avoid_print
+    print('FLOW_CHECK keep_visible_before_scroll=${keepReachable()}');
+    // A finger drag through the gesture system, as often as a person might need.
+    for (var i = 0; i < 4 && !keepReachable(); i++) {
+      await tester.timedDragFrom(tester.getCenter(cardScroll), const Offset(0, -260), const Duration(milliseconds: 500));
+      await idle(const Duration(seconds: 1));
+      // ignore: avoid_print
+      print('FLOW_CHECK drags=${i + 1}');
+    }
+    check('card_still_open', keep.evaluate().length, 1);
+    check('keep_reachable', keepReachable(), true);
+    await shot('03b-keep-coloring');
+
+    // The card opens once per picture, so a run leaves it one way only:
+    // --dart-define=FINISH_EXIT=keep taps "Keep coloring" instead of Challenge.
+    if (const String.fromEnvironment('FINISH_EXIT') == 'keep') {
+      await tester.tap(keep);
+      await idle(const Duration(seconds: 1));
+      check('keep_tap_closes_card', keep.evaluate().length, 0);
+      check('still_on_canvas', find.byType(CanvasScreen).evaluate().length, 1);
+      await shot('04-after-keep');
+      FlutterError.onError = testOnError;
+      expect(failures, isEmpty);
+      return;
+    }
 
     // ── 4. Challenge from the finish card: a library picture has no seed, the
     //       link carries img= + l= + seed=0 (1.0.32, same as the web) ─────────

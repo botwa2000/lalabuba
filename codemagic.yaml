@@ -463,22 +463,36 @@ workflows:
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
           echo "SIM_UDID=$UDID" >> $CM_ENV
-      - name: Run the daily-picture flow, screenshotting each step
+      # The shortest iPhone screen (SE 3, 667 pt): finish-card height problems show here first.
+      - name: Boot the shortest iPhone
+        script: |
+          RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; r=[x for x in json.load(sys.stdin)['runtimes'] if x.get('isAvailable') and x['name'].startswith('iOS') and any('SE-3rd' in d['identifier'] for d in x.get('supportedDeviceTypes',[]))]; print(sorted(r,key=lambda x:[int(n) for n in x['version'].split('.')])[-1]['identifier'])")
+          UDID=$(xcrun simctl create "Small iPhone" com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation "$RT")
+          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+          echo "SMALL_UDID=$UDID" >> $CM_ENV
+      - name: Run the daily-picture flow on both iPhones, screenshotting each step
         script: |
           SHOTS="$CM_BUILD_DIR/flow_shots"; LOG="$CM_BUILD_DIR/daily_flow.log"
-          mkdir -p "$SHOTS"
-          flutter test integration_test/daily_flow_test.dart -d "$SIM_UDID" > "$LOG" 2>&1 &
-          PID=$!
-          while kill -0 $PID 2>/dev/null; do
-            for name in $(grep -o 'FLOW_SHOT [0-9a-z-]*' "$LOG" | awk '{print $2}'); do
-              [ -f "$SHOTS/$name.png" ] || { sleep 1; xcrun simctl io "$SIM_UDID" screenshot "$SHOTS/$name.png" >/dev/null 2>&1; }
+          mkdir -p "$SHOTS"; : > "$LOG"; FAILED=0
+          run() { # <simulator> <screenshot prefix> [flutter args]
+            local udid="$1" prefix="$2" one="$CM_BUILD_DIR/$2.log"; shift 2
+            flutter test integration_test/daily_flow_test.dart -d "$udid" "$@" > "$one" 2>&1 &
+            local pid=$!
+            while kill -0 $pid 2>/dev/null; do
+              for name in $(grep -o 'FLOW_SHOT [0-9a-z-]*' "$one" | awk '{print $2}'); do
+                [ -f "$SHOTS/$prefix-$name.png" ] || { sleep 1; xcrun simctl io "$udid" screenshot "$SHOTS/$prefix-$name.png" >/dev/null 2>&1; }
+              done
+              sleep 1
             done
-            sleep 1
-          done
-          wait $PID; RC=$?
-          grep -E 'FLOW_(CHECK|SHOT)' "$LOG" || true
-          tail -30 "$LOG"
-          exit $RC
+            wait $pid || FAILED=1
+            echo "=== $prefix" >> "$LOG"; cat "$one" >> "$LOG"
+            grep -E 'FLOW_(CHECK|SHOT)' "$one" || true
+            tail -15 "$one"
+          }
+          set +e
+          run "$SMALL_UDID" small --dart-define=FINISH_EXIT=keep
+          run "$SIM_UDID" phone
+          exit $FAILED
     artifacts:
       - $CM_BUILD_DIR/flow_shots/*.png
       - $CM_BUILD_DIR/daily_flow.log
