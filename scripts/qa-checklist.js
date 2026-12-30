@@ -117,7 +117,7 @@ const PARTS = {
   async season() {
     const v = await visitor('season', { w: 390, h: 844, phone: true });
     const { page } = v;
-    await page.goto(`${TARGET}/tr/`); await v.wait(1200);
+    await page.goto(`${TARGET}/tr/`, { timeout: 30000 }); await v.wait(1200);
     const w = season.theme === 'winter', a = season.theme === 'advent';
     await v.step(`theme "${season.theme}": only its banner shows, in the visitor's language`, async () => {
       if (season.theme) await page.locator(w ? '#winter-banner' : '#advent-banner').waitFor({ timeout: 10000 });
@@ -127,10 +127,10 @@ const PARTS = {
     });
     await v.shot('home');
     await v.step('/?advent=1 opens the calendar only in Advent', async () => {
-      await page.goto(`${TARGET}/?advent=1`); await v.wait(2500); return { ok: (await v.visible('#advent-modal')) === a };
+      await page.goto(`${TARGET}/?advent=1`, { timeout: 30000 }); await v.wait(2500); return { ok: (await v.visible('#advent-modal')) === a };
     });
     if (w) await v.step('winter banner opens the winter page', async () => {
-      await page.goto(`${TARGET}/tr/`); await page.locator('#winter-banner').waitFor({ timeout: 10000 }); await page.locator('#winter-banner').click(); await page.waitForURL(/\/kis\/$/, { timeout: 15000 });
+      await page.goto(`${TARGET}/tr/`, { timeout: 30000 }); await page.locator('#winter-banner').waitFor({ timeout: 10000 }); await page.locator('#winter-banner').click(); await page.waitForURL(/\/kis\/$/, { timeout: 15000 });
       return { ok: /Kış/.test(await page.locator('h1').innerText()), info: page.url() };
     });
     return v.end();
