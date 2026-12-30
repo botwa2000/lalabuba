@@ -125,10 +125,13 @@ void main() {
       expect(afterFill.undoStack.single.op, CanvasOp.pixelFill);
 
       await n.undo();
-      // undo() fires the pixel restore via unawaited() (mirrors the existing
-      // fill-undo pattern's unawaited _applyRegionComposite) — pump the event
-      // queue so that in-flight work lands before asserting on it.
-      await pumpEventQueue();
+      // undo() fires the pixel restore via unawaited(); its image is decoded by
+      // the engine, which pumpEventQueue() does not wait for. Wait for the new
+      // image itself, or a slow machine disposes the container before it lands.
+      for (var i = 0; i < 500 && identical(c.read(canvasProvider).compositeImage, afterFill.compositeImage); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(identical(c.read(canvasProvider).compositeImage, afterFill.compositeImage), isFalse);
 
       final afterUndo = c.read(canvasProvider);
       expect(afterUndo.undoStack, isEmpty);
