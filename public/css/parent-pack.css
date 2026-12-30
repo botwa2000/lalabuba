@@ -1,0 +1,60 @@
+/* Weekly parent pack (growth plan R4): sign-up form, pack page, mail-link pages.
+   Loaded only on pages that carry one of them; colours come from legal.css (--lp-*). */
+.pp-form-box { max-width: 680px; margin: 28px auto; }
+.pp-form {
+  padding: 16px 18px;
+  background: var(--lp-surface, #fff);
+  border: 1px solid var(--lp-border, #e5e7eb);
+  border-radius: 14px;
+  color: var(--lp-ink, #1e1b2e);
+}
+.pp-form p { margin: 0; }
+.pp-form .pp-title { font-weight: 800; font-size: 1.05rem; line-height: 1.35; }
+.pp-form .pp-line { margin-top: 4px; font-size: 0.95rem; }
+.pp-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.pp-email {
+  flex: 1 1 220px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 14px;
+  font: inherit;
+  font-size: 16px; /* below 16 px iOS zooms the page on focus */
+  color: inherit;
+  background: var(--lp-bg, #fff);
+  border: 1.5px solid var(--lp-muted, #6b7280);
+  border-radius: 10px;
+}
+.pp-email:focus-visible, .pp-btn:focus-visible { outline: 3px solid var(--lp-purple, #7c4dff); outline-offset: 2px; }
+.pp-hp { position: absolute; left: -9999px; width: 1px; height: 1px; }
+.pp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 22px;
+  border: 0;
+  border-radius: 10px;
+  background: #6d3ff0;
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+}
+a.pp-btn:hover { color: #fff; }
+.pp-btn:disabled { opacity: 0.6; cursor: default; }
+.pp-form .pp-small { margin-top: 10px; font-size: 0.85rem; line-height: 1.45; color: var(--lp-muted, #555); }
+.pp-form .pp-msg:empty { display: none; }
+.pp-form .pp-msg { margin-top: 10px; font-weight: 700; }
+.pp-ok { color: #1b7a43; }
+.pp-err { color: #c62828; }
+[data-theme="dark"] .pp-ok { color: #6ee7a0; }
+[data-theme="dark"] .pp-err { color: #ff9a9a; }
+.pp-sent .pp-row, .pp-sent .pp-check { display: none; }
+
+.pp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.pp-pic { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.pp-pic img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; background: #fff; border: 1px solid var(--lp-border, #e5e7eb); border-radius: 14px; }
+.pp-color { display: flex; align-items: center; justify-content: center; min-height: 44px; text-align: center; font-weight: 700; }
+.pp-action { text-align: center; }
+.pp-action form { margin: 24px 0; }

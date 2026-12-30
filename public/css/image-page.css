@@ -123,6 +123,7 @@
   .lp-btn-outline   { border-color: rgba(255,255,255,.15); color: #e2e8f0; }
   .lp-coloring-img  { box-shadow: 0 4px 24px rgba(0,0,0,.35); }
 }
+[data-theme="dark"] .lp-image-desc    { color: var(--lp-muted, #a3a3c0); }
 [data-theme="dark"] .lp-btn-secondary { background: rgba(124,77,255,.15); }
 [data-theme="dark"] .lp-btn-outline   { border-color: rgba(255,255,255,.15); color: #e2e8f0; }
 [data-theme="dark"] .lp-coloring-img  { box-shadow: 0 4px 24px rgba(0,0,0,.35); }

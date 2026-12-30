@@ -54,6 +54,8 @@ const imageNames = require("./lib/image-names");
 const leadPicture = require("./lib/lead-picture");
 const seoClusters = require("./lib/seo-clusters");
 const printables = require("./lib/printables");
+const parentPackPages = require("./lib/parent-pack-pages");
+const parentPackRoutes = require("./api/parent-pack");
 const printFooter = require("./lib/print-footer"); // growth plan R7: QR + line on every printout
 
 // Translations for gallery section injected into DE static pages
@@ -447,7 +449,7 @@ async function serveTopicPageWithGallery(res, topic) {
   });
   enhanced = injectUnifiedNav(enhanced, topicNav);
   enhanced = fillTopicMarkers(enhanced, "en", topic);
-  enhanced = printables.withTopicPack(enhanced, "en", topic, meta.season);
+  enhanced = parentPackPages.withForm(printables.withTopicPack(enhanced, "en", topic, meta.season), "en");
   if (hasAny) enhanced = withTopicImageMeta(enhanced, "en", topic, topicImages);
   enhanced = require("./lib/advent").withHeroLink(enhanced, "en");
 
@@ -538,7 +540,7 @@ function serveDeTopicPageBySlug(res, deSlug) {
       '"item":"https://lalabuba.com/de/ausmalbilder/'
     );
   }
-  if (enTopic) enhanced = printables.withTopicPack(enhanced, "de", enTopic, gallery.TOPIC_META[enTopic]?.season);
+  if (enTopic) enhanced = parentPackPages.withForm(printables.withTopicPack(enhanced, "de", enTopic, gallery.TOPIC_META[enTopic]?.season), "de");
   enhanced = require("./lib/advent").withHeroLink(enhanced, "de");
   return serveHtml(res, enhanced);
 }
@@ -706,7 +708,7 @@ ${hreflangLines.join('\n')}
   <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
   <link rel="stylesheet" href="/css/legal.css?v=306"/>
   <link rel="stylesheet" href="/css/gallery.css?v=446"/>
-  <link rel="stylesheet" href="/css/image-page.css?v=302"/>
+  <link rel="stylesheet" href="/css/image-page.css?v=447"/>
   <script type="module" src="/js/lp-nav.js"></script>
   <script type="application/ld+json">${jsonLd}</script>
 </head>
@@ -736,6 +738,7 @@ ${buildNav({ lang, breadcrumbs: [
     <p class="lp-image-desc">${desc}</p>${clusterLinksHtml}
     <a href="/?s=1&q=${encodeURIComponent(topicDisplayName("en", topic))}&d=${difficulty}" class="lp-generate-link" rel="nofollow">✨ ${moreLabel} →</a>
   </div>
+  ${parentPackPages.MARK}
   ${relatedHtml}
   ${topicNavSection(lang, topic)}
 </main>
@@ -748,7 +751,7 @@ ${buildNav({ lang, breadcrumbs: [
 </footer>
 </body>
 </html>`;
-  serveHtml(res, printables.withTopicPack(html, lang, topic, meta?.season));
+  serveHtml(res, parentPackPages.withForm(printables.withTopicPack(html, lang, topic, meta?.season), lang));
 }
 
 // Print / download route (URL-5): /en/coloring-pages/:topic/:slug/print?download=1
@@ -1017,7 +1020,7 @@ ${buildNav({ lang, breadcrumbs: [{ href: `/${root}/`, label: t.hubH1 ? t.hubH1.s
 </html>`;
   const first = landing.firstPicture(topicImages);
   const withImages = hasAny ? withTopicImageMeta(html, lang, enTopic, topicImages) : html;
-  const withPack = printables.withTopicPack(withImages, lang, enTopic, gallery.TOPIC_META[enTopic].season);
+  const withPack = parentPackPages.withForm(printables.withTopicPack(withImages, lang, enTopic, gallery.TOPIC_META[enTopic].season), lang);
   const page = require("./lib/advent").withHeroLink(withPack, lang);
   serveHtml(res, first ? landing.retargetHeroCta(page, landing.colorHref(first.entry, first.difficulty), landing.strings(lang).colorNow) : page);
 }
@@ -1105,6 +1108,7 @@ ${buildNav({ lang, breadcrumbs: [{ href: hubPath, label: hubLabel }, { label: s.
     </div>
     <p style="text-align:center;margin-top:20px"><a href="${pdf}" class="lp-pack-btn" download data-track="pack_download">⬇️ ${esc(s.download)}</a></p>
   </section>
+  ${parentPackPages.MARK}
   <section class="lp-section">
     <ul class="lp-pack-tips">
       ${s.tips.map(x => `<li>${esc(x)}</li>`).join("\n      ")}
@@ -1126,7 +1130,7 @@ ${buildNav({ lang, breadcrumbs: [{ href: hubPath, label: hubLabel }, { label: s.
 </footer>
 </body>
 </html>`;
-  serveHtml(res, html);
+  serveHtml(res, parentPackPages.withForm(html, lang));
 }
 
 // Serve the main app (index.html) with lang-specific meta for /fr/, /es/, etc.
@@ -1735,6 +1739,7 @@ const server = http.createServer(async (req, res) => {
   if (p === "/api/admin/drawing-config") {
     return require("./api/admin/drawing-config")(req, res);
   }
+  if (p === "/api/admin/parent-pack") return require("./api/admin/parent-pack")(req, res);
   if (p === "/api/admin/library-review") {
     return require("./api/admin/library-review")(req, res);
   }
@@ -2110,6 +2115,16 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  // Weekly parent pack (growth plan R4): /<hub>/pack/<week>/, /parent-pack/*, /api/parent-pack/*.
+  if (/(^|\/)(parent-)?pack\//.test(p)) {
+    try { if (await parentPackRoutes(req, res, p, parsedUrl, { serveHtml })) return; }
+    catch (err) {
+      console.error("[parent-pack]", err.message);
+      if (!res.headersSent) sendJson(res, 500, { error: "Internal server error" });
+      return;
+    }
+  }
+
   if (req.method === "GET") {
     // /challenge — Flutter QR codes link here; redirect to web share format.
     if (p === "/challenge") {
@@ -2436,6 +2451,7 @@ const server = http.createServer(async (req, res) => {
   usage.purge();
   setInterval(() => usage.purge(), 6 * 60 * 60 * 1000);
   storeImport.start();
+  require("./lib/parent-pack").start();
   // Hourly DeepInfra balance check + alerts (lib/deepinfra-budget.js).
   require("./lib/deepinfra-budget").startMonitor();
 

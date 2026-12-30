@@ -201,6 +201,24 @@ statistics carry no AAID or other hardware identifiers (Families policy).
   statistics), No = nothing stored, no identifier. Same key
   `lala_cookie_consent {analytics}`, so earlier answers stay valid.
 
+- **Weekly coloring pack for parents** (growth plan R4, built 2026-12-30, OFF until
+  switched on in /admin/stats → Parent pack; table `parent_pack_subscribers`,
+  migration 022). Website only: the app neither shows the form nor collects the
+  address, so the store forms do not change.
+  - Stored: email, language, page of the sign-up form, time of request, time of
+    confirmation, time of the 12-month question, last pack sent. Nothing else: no IP
+    (rate limits use a keyed hash that expires within two days), no usage ID, no
+    child data, no family-account link.
+  - Legal basis: consent, double opt-in (button press on our page). Processor: Brevo.
+  - Deleted: at once on unsubscribe; after 72 h if never confirmed; after a hard
+    bounce or complaint; 30 days after the 12-month question without an answer.
+    Kept: daily totals per language and page (`parent_pack_counts`), no addresses.
+  - **No tracking pixel.** Brevo adds one to every mail unless tracking is off in the
+    account (measured 2026-12-30), so the switch refuses to turn on until a test mail
+    was checked. The same applies to the sign-in-code mails sent today.
+  - New usage event `pack_form` (act = shown): the form was on screen. Same
+    identifiers and rules as every other website event.
+
 ## Cross-checks before submitting 1.0.24
 - [x] `PrivacyInfo.xcprivacy` lists the five collected types.
 - [x] `public/privacy.html` updated (first-party stats, Crashlytics, DeepInfra, 30-day prompts).
